@@ -1,0 +1,314 @@
+{
+  "contract_version": "1.0.0",
+  "notation": "? optional; |null nullable; fields required unless ?; explicit = value gives default; datetime UTC ISO8601 ending Z; uci regex ^[a-h][1-8][a-h][1-8][qrbn]?$",
+  "base_path": "/api/v1",
+  "entities": {
+    "User": {
+      "id": "uuid",
+      "display_name": "string[1..40]",
+      "consent": "boolean",
+      "created_at": "datetime"
+    },
+    "LearnerProfile": {
+      "user_id": "uuid",
+      "rating": "float=1200",
+      "theme_stats": "map<string,ThemeStat>",
+      "updated_at": "datetime"
+    },
+    "ThemeStat": {
+      "alpha": "float=1",
+      "beta": "float=1",
+      "count": "integer>=0"
+    },
+    "Puzzle": {
+      "id": "string",
+      "dataset_version": "string",
+      "fen": "string",
+      "solution_uci": "array<uci> [server-only]",
+      "themes": "array<string>",
+      "rating": "integer",
+      "position_group": "string",
+      "source_url": "string"
+    },
+    "TrainingSession": {
+      "id": "uuid",
+      "user_id": "uuid",
+      "mode": "practice|assessment_pre|assessment_post",
+      "status": "active|completed",
+      "started_at": "datetime",
+      "ended_at": "datetime|null"
+    },
+    "Recommendation": {
+      "id": "uuid",
+      "session_id": "uuid",
+      "puzzle_id": "string",
+      "model_version_id": "uuid|null",
+      "policy_version": "string",
+      "feature_schema_version": "string",
+      "feature_snapshot": "FeatureVector [server-only]",
+      "predicted_probability": "float[0..1]",
+      "reason": "weakness|explore|assessment|fallback",
+      "created_at": "datetime"
+    },
+    "Attempt": {
+      "id": "uuid",
+      "session_id": "uuid",
+      "recommendation_id": "uuid",
+      "puzzle_id": "string",
+      "model_version_id": "uuid|null",
+      "status": "active|solved_no_hint|solved_with_hint|failed|abandoned|timeout",
+      "started_at": "datetime",
+      "ended_at": "datetime|null",
+      "duration_ms": "integer>=0|null",
+      "hint_count": "integer>=0=0",
+      "revision": "integer>=0=0",
+      "current_fen": "string",
+      "next_ply": "integer>=0=0",
+      "label": "integer[0..1]|null",
+      "source": "real|synthetic",
+      "consent_at_start": "boolean"
+    },
+    "MoveSubmission": {
+      "uci": "uci",
+      "revision": "integer>=0"
+    },
+    "InteractionEvent": {
+      "id": "uuid",
+      "attempt_id": "uuid",
+      "event_type": "move|hint|finish|focus|blur",
+      "client_at": "datetime|null",
+      "server_at": "datetime",
+      "payload": "object"
+    },
+    "HintEvent": {
+      "id": "uuid",
+      "attempt_id": "uuid",
+      "level": "integer[1..3]",
+      "created_at": "datetime"
+    },
+    "ModelVersion": {
+      "id": "uuid",
+      "training_run_id": "uuid",
+      "feature_schema_version": "string",
+      "dataset_version": "string",
+      "artifact_sha256": "string",
+      "artifact_path": "string [server-only]",
+      "status": "candidate|active|retired|rejected",
+      "created_at": "datetime"
+    },
+    "TrainingRun": {
+      "id": "uuid",
+      "status": "queued|running|accepted|rejected|failed",
+      "dataset_version": "string",
+      "cutoff_at": "datetime",
+      "seed": "integer",
+      "metrics": "object|null",
+      "reason": "string|null",
+      "created_at": "datetime",
+      "completed_at": "datetime|null"
+    },
+    "ProgressSummary": {
+      "user_id": "uuid",
+      "from_at": "datetime",
+      "to_at": "datetime",
+      "attempt_count": "integer>=0",
+      "no_hint_success_rate": "float[0..1]|null",
+      "median_duration_ms": "integer>=0|null",
+      "mean_hints": "float>=0|null",
+      "theme_stats": "map<string,ThemeStat>",
+      "pretest_score": "float[0..1]|null",
+      "posttest_score": "float[0..1]|null"
+    },
+    "FeatureVector": {
+      "puzzle_rating": "float",
+      "solution_plies": "integer>=1",
+      "theme_fork": "integer[0..1]",
+      "theme_pin": "integer[0..1]",
+      "theme_mate": "integer[0..1]",
+      "prior_count": "integer>=0",
+      "prior_no_hint_rate": "float[0..1]",
+      "prior_mean_hints": "float>=0",
+      "prior_median_duration_ms": "float>=0",
+      "theme_mastery": "float[0..1]"
+    }
+  },
+  "requests": {
+    "CreateLearner": {
+      "display_name": "string[1..40]",
+      "consent": "boolean"
+    },
+    "CreateSession": {
+      "mode": "practice|assessment_pre|assessment_post"
+    },
+    "HintRequest": {
+      "level": "integer[1..3]",
+      "revision": "integer>=0"
+    },
+    "FinishRequest": {
+      "reason": "abandoned",
+      "revision": "integer>=0"
+    },
+    "ClientEvent": {
+      "id": "uuid",
+      "event_type": "focus|blur",
+      "client_at": "datetime|null"
+    },
+    "TrainRequest": {
+      "dataset_version": "string",
+      "cutoff_at": "datetime",
+      "seed": "integer=42"
+    },
+    "MoveResult": {
+      "attempt": "Attempt",
+      "accepted": "boolean",
+      "opponent_uci": "uci|null",
+      "last_san": "string|null"
+    }
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/learners",
+      "request": "CreateLearner",
+      "response": "User+LearnerProfile+profile_token",
+      "success": 201,
+      "auth": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/learners",
+      "request": "none",
+      "response": "array<User>",
+      "success": 200,
+      "auth": "device"
+    },
+    {
+      "method": "POST",
+      "path": "/learners/{id}/select",
+      "request": "none",
+      "response": "User+LearnerProfile+profile_token",
+      "success": 200,
+      "auth": "device"
+    },
+    {
+      "method": "DELETE",
+      "path": "/learners/{id}",
+      "request": "none",
+      "response": "none",
+      "success": 204,
+      "auth": "profile"
+    },
+    {
+      "method": "GET",
+      "path": "/learners/{id}/profile",
+      "request": "none",
+      "response": "LearnerProfile",
+      "success": 200,
+      "auth": "profile"
+    },
+    {
+      "method": "POST",
+      "path": "/sessions",
+      "request": "CreateSession",
+      "response": "TrainingSession",
+      "success": 201,
+      "auth": "profile"
+    },
+    {
+      "method": "GET",
+      "path": "/sessions/{id}",
+      "request": "none",
+      "response": "TrainingSession+active_attempt|null",
+      "success": 200,
+      "auth": "profile"
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/{id}/end",
+      "request": "none",
+      "response": "TrainingSession",
+      "success": 200,
+      "auth": "profile"
+    },
+    {
+      "method": "POST",
+      "path": "/sessions/{id}/recommendations",
+      "request": "none",
+      "response": "RecommendationPublic+PuzzlePublic+Attempt",
+      "success": 201,
+      "auth": "profile"
+    },
+    {
+      "method": "GET",
+      "path": "/attempts/{id}",
+      "request": "none",
+      "response": "Attempt",
+      "success": 200,
+      "auth": "profile"
+    },
+    {
+      "method": "POST",
+      "path": "/attempts/{id}/moves",
+      "request": "MoveSubmission",
+      "response": "MoveResult",
+      "success": 200,
+      "auth": "profile"
+    },
+    {
+      "method": "POST",
+      "path": "/attempts/{id}/hints",
+      "request": "HintRequest",
+      "response": "HintEvent+content+Attempt",
+      "success": 200,
+      "auth": "profile"
+    },
+    {
+      "method": "POST",
+      "path": "/attempts/{id}/finish",
+      "request": "FinishRequest",
+      "response": "Attempt",
+      "success": 200,
+      "auth": "profile"
+    },
+    {
+      "method": "POST",
+      "path": "/attempts/{id}/events",
+      "request": "ClientEvent",
+      "response": "InteractionEvent",
+      "success": 201,
+      "auth": "profile"
+    },
+    {
+      "method": "GET",
+      "path": "/learners/{id}/progress",
+      "request": "from_at?,to_at? query",
+      "response": "ProgressSummary",
+      "success": 200,
+      "auth": "profile"
+    },
+    {
+      "method": "GET",
+      "path": "/models/active",
+      "request": "none",
+      "response": "ModelPublic|null+fallback",
+      "success": 200,
+      "auth": "profile"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/training-runs",
+      "request": "TrainRequest",
+      "response": "TrainingRun",
+      "success": 202,
+      "auth": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/training-runs/{id}",
+      "request": "none",
+      "response": "TrainingRun",
+      "success": 200,
+      "auth": "admin"
+    }
+  ]
+}

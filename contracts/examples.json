@@ -1,0 +1,87 @@
+{
+  "user": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "display_name": "NguoiHoc01",
+    "consent": true,
+    "created_at": "2026-11-15T08:00:00Z"
+  },
+  "profile": {
+    "user_id": "11111111-1111-4111-8111-111111111111",
+    "rating": 1200,
+    "theme_stats": {
+      "mate": {
+        "alpha": 1,
+        "beta": 1,
+        "count": 0
+      }
+    },
+    "updated_at": "2026-11-15T08:00:00Z"
+  },
+  "puzzle": {
+    "id": "demo:mate1",
+    "dataset_version": "fixture-v1",
+    "fen": "7k/8/5KQ1/8/8/8/8/8 w - - 0 1",
+    "solution_uci": [
+      "g6g7"
+    ],
+    "themes": [
+      "mate"
+    ],
+    "rating": 1000,
+    "position_group": "fixture-mate1",
+    "source_url": "local:authored"
+  },
+  "session": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "user_id": "11111111-1111-4111-8111-111111111111",
+    "mode": "practice",
+    "status": "active",
+    "started_at": "2026-11-15T08:01:00Z",
+    "ended_at": null
+  },
+  "recommendation": {
+    "id": "33333333-3333-4333-8333-333333333333",
+    "session_id": "22222222-2222-4222-8222-222222222222",
+    "puzzle_id": "demo:mate1",
+    "model_version_id": null,
+    "policy_version": "baseline-v1",
+    "feature_schema_version": "features-v1",
+    "feature_snapshot": {
+      "puzzle_rating": 1000,
+      "solution_plies": 1,
+      "theme_fork": 0,
+      "theme_pin": 0,
+      "theme_mate": 1,
+      "prior_count": 0,
+      "prior_no_hint_rate": 0.5,
+      "prior_mean_hints": 0,
+      "prior_median_duration_ms": 60000,
+      "theme_mastery": 0.5
+    },
+    "predicted_probability": 0.76,
+    "reason": "fallback",
+    "created_at": "2026-11-15T08:01:01Z"
+  },
+  "attempt": {
+    "id": "44444444-4444-4444-8444-444444444444",
+    "session_id": "22222222-2222-4222-8222-222222222222",
+    "recommendation_id": "33333333-3333-4333-8333-333333333333",
+    "puzzle_id": "demo:mate1",
+    "model_version_id": null,
+    "status": "solved_no_hint",
+    "started_at": "2026-11-15T08:01:01Z",
+    "ended_at": "2026-11-15T08:01:11Z",
+    "duration_ms": 10000,
+    "hint_count": 0,
+    "revision": 1,
+    "current_fen": "7k/6Q1/5K2/8/8/8/8/8 b - - 1 1",
+    "next_ply": 1,
+    "label": 1,
+    "source": "synthetic",
+    "consent_at_start": true
+  },
+  "move_request": {
+    "uci": "g6g7",
+    "revision": 0
+  }
+}
