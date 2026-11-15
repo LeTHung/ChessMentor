@@ -1,22 +1,22 @@
 # ChessMentor
 
-Bộ kế hoạch và đặc tả hệ thống huấn luyện chiến thuật cờ vua cá nhân hóa, nhóm ba sinh viên. **Chưa triển khai sản phẩm, chưa có dữ liệu người học hoặc kết quả thực nghiệm.**
+Bộ kế hoạch và đặc tả hệ thống huấn luyện chiến thuật cờ vua cá nhân hóa, nhóm ba sinh viên, kế hoạch chính **4 tuần**, dự trù khoảng **20 giờ/người/tuần**. **Chưa triển khai sản phẩm, chưa có dữ liệu người học hoặc kết quả thực nghiệm.**
 
 Kiến trúc chọn: React/Vite/TypeScript → một backend FastAPI → SQLite; scikit-learn chạy trong backend. Stockfish chỉ hỗ trợ đánh giá. MVP: hồ sơ, kiểm tra đầu vào, puzzle nhiều nước, gợi ý, telemetry, dự đoán giải đúng không gợi ý, đề xuất, retrain theo đợt và dashboard.
 
 | Người | Phần chính | Reviewer |
 |---|---|---|
-| TV1 | Frontend, UX, E2E, báo cáo giao diện | TV2 |
-| TV2 | API, DB, luật, telemetry, tích hợp, báo cáo hệ thống | TV3 |
-| TV3 | Dataset, ML, đề xuất, thực nghiệm và báo cáo kết quả | TV1 |
+| TV1 — Trần Nhựt Phong | Frontend, UX, E2E, báo cáo giao diện | TV2 — Lê Tiến Hưng |
+| TV2 — Lê Tiến Hưng | API, DB, luật, telemetry, tích hợp, báo cáo hệ thống | TV3 — Khổng Phú Cường |
+| TV3 — Khổng Phú Cường | Dataset, ML, đề xuất, thực nghiệm và báo cáo kết quả | TV1 — Trần Nhựt Phong |
 
 | Phase | Tuần | Gate |
 |---|---|---|
-| P0 | 1 | Contract, mock, consent, quyền sử dụng |
-| P1 | 2 | Mở bài → trả lời → lưu attempt → lấy bài tiếp |
-| P2 | 3–4 | Pilot, thu thập, baseline |
-| P3 | 5–6 | Retrain có kiểm định và cá nhân hóa |
-| P4 | 7–8 | Đánh giá khóa, demo và báo cáo |
+| P0 | 1, ngày 1–3 | Contract, mock, consent, quyền sử dụng |
+| P1 | 1, ngày 4–7 | Mở bài → trả lời → lưu attempt → lấy bài tiếp |
+| P2 | 2 | Pilot, thu thập, baseline |
+| P3 | 3 | Retrain có kiểm định và cá nhân hóa |
+| P4 | 4 | Đánh giá khóa, demo và báo cáo |
 
 Kế hoạch dữ liệu: 30 người × 4 buổi × 15 bài = 1.800 attempt thô; mục tiêu ≥1.500 hợp lệ, dự kiến train/validation/test = 1.050/225/225 theo thời gian. Đây là mục tiêu chưa đạt. Kho nội dung riêng: lấy 5.000 puzzle, giữ ≥3.000 hợp lệ; puzzle không thay thế tương tác có nhãn.
 

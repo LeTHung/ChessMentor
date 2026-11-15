@@ -6,7 +6,7 @@ Contract change: mở proposal nêu field/enum, consumer, lý do, backward compa
 
 File chung: package.json/lockfile và App/nav do TV1 điều phối; schema/migration/API/types do TV2; feature/model manifest do TV3. Trước sửa đăng ký task và thời gian; một người thực hiện phần chung, người khác gửi yêu cầu patch. Zustand store cũ không đụng khi chưa cần, module mới store riêng. Không sửa migration đã merge, thêm migration mới.
 
-Conflict: fetch main, đọc hai ý định, trao đổi owner, sửa từng hunk giữ hành vi cả hai, regenerate lock/client từ nguồn chuẩn, chạy check liên quan; không chọn toàn bộ ours/theirs cho tiện. Không hoàn tác code người khác. Tích hợp luồng P1 tuần 2 rồi mỗi phase, không chờ cuối.
+Conflict: fetch main, đọc hai ý định, trao đổi owner, sửa từng hunk giữ hành vi cả hai, regenerate lock/client từ nguồn chuẩn, chạy check liên quan; không chọn toàn bộ ours/theirs cho tiện. Không hoàn tác code người khác. Tích hợp luồng P1 cuối tuần 1 rồi mỗi phase, không chờ cuối.
 
 Không commit node_modules, secret, DB thật, dữ liệu cá nhân, model lớn. Manifest/hash/version code vào Git, nội dung dataset/model ở kho riêng có quyền; ghi checksum và hướng dẫn tạo lại. Mock FE dùng fixture từ contract, không tự viết API khác. CI hiện check docs/DSL/fixture; CI schema implementation thêm khi P1 có backend.
 

@@ -21,3 +21,7 @@ Outcome chính: thay đổi điểm post-pre trên bài mới; phụ: duration v
 7. Trình bày frozen vs updated trên cùng holdout khóa và pre/post thật có số người/CI. Nếu chưa có dữ liệu: nói rõ demo mới chứng minh pipeline, chưa chứng minh cải thiện.
 
 Quan sát demo: ghi nhận tương tác, profile đổi, trọng số/model version có thể đổi và đề xuất khác. Kết luận cần thực nghiệm: dự đoán tốt hơn, cá nhân hóa hiệu quả hơn, người thật tiến bộ. Ba tiêu chí được nối bằng provenance chứ không bằng tăng depth Stockfish.
+
+## Lịch thực nghiệm trong 4 tuần
+
+Tuần 1 tuyển và hẹn lịch; ngày 8–9 pilot, chốt protocol/split/gate trước thu chính thức. Pretest trước buổi luyện đầu; 4 buổi luyện ngày 10–19, dữ liệu dự phòng chốt muộn nhất ngày 21. Posttest ngày 22–23, phân tích khóa ngày 24–25; rehearsal ngày 27. Khoảng theo dõi ngắn nên chỉ báo hiệu quả thăm dò, chưa đánh giá được độ bền tiến bộ dài hạn.

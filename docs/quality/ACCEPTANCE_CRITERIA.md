@@ -3,7 +3,7 @@
 | Mã | Bằng chứng cần | Owner |
 |---|---|---|
 | AC1 | Hồ sơ/consent, pretest→practice→dashboard thật | TV1 |
-| AC2 | Mở→trả→lưu→next tuần2; multi-ply và server label | TV2 |
+| AC2 | Mở→trả→lưu→next cuối tuần 1; multi-ply và server label | TV2 |
 | AC3 | Retry cùng key và 2 tab không nhân đôi | TV2 |
 | AC4 | ≥1.000 real hợp lệ, riêng train nếu yêu cầu; audit/provenance/split | TV3 |
 | AC5 | Feature cutoff replay và không current hint/time leakage | TV3 |
