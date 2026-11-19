@@ -17,3 +17,5 @@ Cấp recommendation đồng thời tạo attempt active trong một transaction
 solution_uci[0] là nước người học. Sau nước đúng, server áp dụng nước đối thủ kế tiếp rồi trả FEN/revision; lặp đến hết line. MVP chỉ một line chuẩn, không chấp nhận nhánh tương đương; UI thông báo giới hạn, TV3 lọc bài mơ hồ. Không gửi line ra client. Hint 1: theme; 2: ô xuất phát; 3: nước kế. Assessment không hint.
 
 Field chuẩn ở [contract](../../contracts/v1.json); [API](../architecture/API_SPECIFICATION.md) quy định transaction và lỗi.
+
+Bảng/luồng trên là phần ChessMentor bổ sung. Giữ chức năng Chessany đã nhập: play/analysis/PGN/FEN/editor/archive/openings, gồm phân tích cả ván. Module mới gắn vào navigation hiện có. [Ba yêu cầu môn học](COURSE_REQUIREMENTS.md).

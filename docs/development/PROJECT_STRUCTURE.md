@@ -1,16 +1,17 @@
 # Cấu trúc thực tế và đích
 
-Hiện có AGENTS.md, README.md, docs/{product,architecture,development,planning,agent,quality,ml}, contracts/, scripts/, .github/workflows/, src/modules/README.md và src/shared/README.md. Chưa có frontend/backend runnable; không giả thư mục kế hoạch là module đã làm.
+Đã nhập nền Chessany: src/App.tsx, nav.ts, store.ts, components/, screens/, engines/, game/, public/, assets/, icons/, android/, package.json/lockfile, Vite/TypeScript/Capacitor và script upstream. Giữ docs/contracts/scripts audit ChessMentor. Metadata và manifest ở docs/upstream/chessany/. Backend và ML học tương tác chưa triển khai.
 
-Đích thêm backend/app/{api,services,db,ml}, backend/migrations, tests/{api,integration,e2e,ml}, scripts/data, data/manifests; data/raw,processed,private và artifacts bị ignore. Python ở backend/app/ml, không ép vào src. src/modules chứa feature UI; src/shared chứa client/UI dùng chung, không trạng thái nghiệp vụ toàn cục.
-
-| Chessany hiện có | Đích/chiến lược khi được phép |
+| Mã đang có | Mở rộng / owner |
 |---|---|
-| src/screens/*, App.tsx, nav.ts | Giữ nguyên, thêm route training bằng PR TV1 |
-| src/store.ts | Giữ state chơi cũ; thêm store riêng trong modules/training |
-| src/components/Board.tsx, ChessgroundBoard.tsx | Adapter nhỏ, kiểm chứng không phá play/analysis |
-| src/game/chess.ts | Dùng helper qua adapter, không chuyển hàng loạt |
-| src/engines/* | Giữ engine riêng, không trộn với ML |
-| package.json/lockfile | TV1 điều phối; review dependency/license |
+| screens/*, App.tsx, nav.ts, Sidebar.tsx | TV1 giữ view cũ, thêm learner/assessment/training/progress |
+| components/ChessgroundBoard.tsx | TV1 adapter qua props, không dựng board mới |
+| components/Board.tsx, store.ts | Giữ state play/analysis; training có store riêng |
+| game/*, engines/* | Giữ helper/engine, TV2 điều phối sửa khi cần, TV1 đồng review |
+| package.json/lockfile, index.css | TV1 điều phối, giữ dependency nền |
+| android/, capacitor.config.ts | TV2 bảo toàn shell; nghiệm thu web local |
+| docs/upstream/chessany/ | README/.gitignore/config/workflow gốc, manifest; workflow không active |
 
-Nếu không có quyền reuse, cấu trúc mới tự viết; không chuyển file upstream. Module mới chỉ được nâng sang shared sau có ≥2 nơi dùng và review. [Audit](../architecture/UPSTREAM_AUDIT.md).
+Đích bổ sung: src/modules/{learner,assessment,training,progress}; src/shared/api do TV2 điều phối, TV1 dùng; backend/app/{api,services,db,ml}, backend/migrations; tests/{api,integration,e2e,ml}; scripts/data, data/manifests. Python ML ở backend/app/ml. data/raw,processed,private, artifacts, public/engines,pieces và node_modules/dist bị ignore.
+
+Không chuyển hàng loạt mã nền sang cấu trúc mới. Module mới chỉ nâng sang shared khi có ≥2 nơi dùng và review. [Audit](../architecture/UPSTREAM_AUDIT.md), [ownership](../planning/MODULE_OWNERSHIP.md).

@@ -9,3 +9,5 @@
 7. Sau đủ buổi làm posttest trên bài mới tương đương. Không tuyên bố cải thiện từ thay đổi độ khó bài luyện.
 
 [Tính năng](FEATURE_SPEC.md), [lỗi](../development/ERROR_HANDLING.md).
+
+Bảng/luồng trên là phần ChessMentor bổ sung. Giữ chức năng Chessany đã nhập: play/analysis/PGN/FEN/editor/archive/openings, gồm phân tích cả ván. Module mới gắn vào navigation hiện có. [Ba yêu cầu môn học](COURSE_REQUIREMENTS.md).

@@ -1,3 +1,3 @@
-# Module giao diện mới
+# Module giao diện ChessMentor bổ sung
 
-TV1 sở hữu `learner/`, `assessment/`, `training/`, `progress/` khi triển khai. Mỗi module gồm component, hook, store cục bộ và test cạnh nhau. Chưa có ứng dụng trong repo này; không sao chép Chessany khi chưa giải quyết quyền sử dụng.
+TV1 sở hữu learner/, assessment/, training/, progress/ khi triển khai. Dùng navigation/UI nền Chessany; training dùng ChessgroundBoard qua props và store riêng, không nối store.ts của play/analysis. Mỗi module có component, hook, state và test liên quan. Module mới chưa triển khai; nền ở src/screens, components, engines, game giữ nguyên.

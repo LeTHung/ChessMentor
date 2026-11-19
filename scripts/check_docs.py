@@ -22,7 +22,13 @@ def main():
     errors.append(f'Missing/empty: {p.relative_to(ROOT)}')
  for name in ['AGENTS.md','README.md','src/modules/README.md','src/shared/README.md']:
   if not (ROOT/name).is_file(): errors.append(f'Missing {name}')
- for p in ROOT.rglob('*.md'):
+ # Check project documentation, not dependency/generated trees after npm ci.
+ markdown = [ROOT/'README.md', ROOT/'AGENTS.md', ROOT/'NATIVE_ENGINE_PLUGIN.md']
+ markdown += list((ROOT/'docs').rglob('*.md'))
+ markdown += list((ROOT/'src').rglob('*.md'))
+ markdown += list((ROOT/'data/manifests').rglob('*.md'))
+ for p in markdown:
+  if not p.exists(): continue
   for link in re.findall(r'\]\(([^)]+)\)', p.read_text(encoding='utf-8')):
    if '://' in link or link.startswith('#'): continue
    target = (p.parent/link.split('#')[0]).resolve()

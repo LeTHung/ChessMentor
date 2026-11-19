@@ -13,3 +13,5 @@
 | AC9 | Máy mới/demo theo README, quyền sử dụng/tài nguyên rõ | TV2 |
 
 Hiện AC sản phẩm chưa được nghiệm thu. Check tài liệu không thay evidence runtime. Khi demo chỉ có synthetic phải ghi rõ chưa chứng minh hiệu quả thật. [Demo](../ml/EVALUATION.md), [DoD](DEFINITION_OF_DONE.md).
+
+Nền bắt buộc: nhập nguyên Chessany, giữ chức năng play/analysis/PGN/FEN/editor/archive/openings; TV1 kiểm regression, TV2 kiểm build/assets. Ba yêu cầu thầy giao tại [ma trận](../product/COURSE_REQUIREMENTS.md) phải có bằng chứng: AC1/AC8 cho mục tiêu người học, AC6/AC7 cho cải thiện theo thời gian, AC2/AC4/AC5 cho học từ tương tác. Giữ source/notice không đồng nghĩa nhận chức năng nền là nhóm tự viết.

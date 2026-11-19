@@ -1,16 +1,20 @@
-# Audit nền và quyền sử dụng
+# Nền Chessany đã nhập
 
-Đã đọc local ngày 15/11/2026: README.md, package.json, src/store.ts, src/engines/Engine.ts, registry.ts, scripts/fetch-engines.mjs và danh sách src, commit d98556f588706c3596b29e212bb3cfd978dfaa9d. Giữ nguyên Chay-Chessany.cmd chưa track; không chạy build upstream vì không sửa sản phẩm.
+Theo yêu cầu chủ dự án ngày 19/11/2026, dùng nguyên nền Chessany local, không xây ứng dụng mới thay thế. Nguồn ../chessany, commit d98556f588706c3596b29e212bb3cfd978dfaa9d; 150 file tracked đã nhập. Mã ứng dụng, cấu hình build, lockfile, Android shell, assets và script tải tài nguyên giữ nguyên byte lúc nhập.
 
-| Thành phần | Quan sát | Xử lý |
-|---|---|---|
-| Chessany | README ghi application code proprietary to Altor Studio | Không copy vào repo mới; xin quyền sửa/demo/phân phối hoặc tự viết UI |
-| chess.js | Local 1.4.0, BSD-2-Clause | Giữ license/notice khi phân phối |
-| chessground | Local 9.2.1; upstream GPL-3.0 | Kiểm tra LICENSE phiên bản dùng và nghĩa vụ phân phối frontend |
-| Stockfish.js | Script tải 18.0.8; README ghi GPLv3 | Lưu nguồn tương ứng/notices khi phân phối binary; tải install không tự miễn nghĩa vụ |
-| React/Vite/TS/Zustand | package.json xác nhận stack | Pin và audit license từng package khi triển khai |
-| Piece/sound/font | Có script tải riêng | Chưa audit từng asset, chưa đưa vào deliverable |
+[Manifest](../upstream/chessany/import-manifest.json) ghi đường dẫn/SHA256; [README gốc](../upstream/chessany/README.md) giữ phần nguồn gốc và license. Nhập local không thay notice proprietary upstream hoặc gán mã đó thành mã nhóm tự viết; không tự xác nhận quyền phát hành lại.
 
-Nguồn: [Chessany](https://github.com/altorstudio/chessany), [chessground LICENSE](https://github.com/lichess-org/chessground/blob/master/LICENSE), [Stockfish license](https://github.com/official-stockfish/Stockfish/blob/master/Copying.txt), [Lichess](https://database.lichess.org/#puzzles). Kiểm tra lại bản cụ thể khi phát hành; chưa xác nhận quyền cho toàn bộ ứng dụng.
+| Thành phần | Kết quả đọc mã / tích hợp |
+|---|---|
+| App.tsx, nav.ts, Sidebar | Navigation Zustand; Analysis Board dùng view play + mode analysis. TV1 thêm module luyện. |
+| ChessgroundBoard.tsx | Board qua props FEN/onMove; TV1 dùng adapter training xử lý promotion/revision. |
+| Board.tsx, store.ts | Gắn state game cũ; giữ cho play/analysis, training dùng store riêng. |
+| engines/*, useCoach.ts, game/report.ts | UCI worker/native, đánh giá/giải thích nước đi; chưa có học hành vi người dùng. ML mới ở backend. |
+| archive.ts, screens, openings.ts | Giữ lưu ván/PGN/FEN/editor/khai cuộc; không tự đưa archive cũ vào dataset có consent. |
+| package.json/lockfile | React/Vite/TS/Zustand, chess.js, chessground, Capacitor; giữ bản khóa upstream. |
+| Android/native plugin | Giữ shell/plugin; nghiệm thu chính web local, chưa kiểm build Android/iOS. |
+| fetch-engines/pieces/sounds | Tải asset lúc cài, không commit binary sinh; kiểm tải asset riêng với build. |
 
-Ngày 2 TV2 điều phối quyết định: có phép thì route luyện mới, giữ store/engine hiện có; chưa có phép thì frontend React + chess.js tự viết với asset tự tạo. Backend/ML/contracts không đổi. Không để phụ thuộc quyền làm chặn luồng P1.
+Không chép .git, node_modules, dist, log, tsbuildinfo hay launcher chưa track trỏ cứng về chessany. Launcher mới dùng thư mục hiện tại. README/.gitignore gốc lưu ở docs/upstream/chessany; .gitignore repo hợp nhất bảo vệ dữ liệu và asset sinh. Hai workflow deploy Cloudflare/auto-release APK và .claude/launch.json lưu nguyên ở thư mục tham chiếu, không chạy tự động. CI docs của nhóm được giữ.
+
+Nhóm bổ sung hồ sơ/consent, puzzle server-authoritative, tương tác, feature snapshot, dự đoán, policy, retrain/gate/rollback và thực nghiệm. Không tính chức năng nền là đóng góp ML mới. Review: TV2 tích hợp, TV1 UI, TV3 ranh giới engine/ML. [Kiểm tra](../quality/VALIDATION.md).

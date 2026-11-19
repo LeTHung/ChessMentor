@@ -1,0 +1,758 @@
+{
+  "source": "../chessany",
+  "commit": "d98556f588706c3596b29e212bb3cfd978dfaa9d",
+  "imported_at": "2026-11-19",
+  "files": [
+    {
+      "source": ".claude/launch.json",
+      "destination": "docs/upstream/chessany/.claude/launch.json",
+      "sha256": "51fca06c09f631dc5aceebb6cee585e6ca447e43d85751d81f1c44cdc65f263b"
+    },
+    {
+      "source": ".github/workflows/deploy.yml",
+      "destination": "docs/upstream/chessany/.github/workflows/deploy.yml",
+      "sha256": "a5e48f7ea882da250f3d26344256995e5e808d6d73d0797c7499833486bc000e"
+    },
+    {
+      "source": ".github/workflows/release-apk.yml",
+      "destination": "docs/upstream/chessany/.github/workflows/release-apk.yml",
+      "sha256": "e0e565cdd8df822225e81ad09b4b3631132b8c385abcfe91285ded4577c6632f"
+    },
+    {
+      "source": ".gitignore",
+      "destination": "docs/upstream/chessany/.gitignore",
+      "sha256": "118726ad5a7b43387403516eb0619ba67fbf6fe7e2af873adbce635369a43950"
+    },
+    {
+      "source": ".nvmrc",
+      "destination": ".nvmrc",
+      "sha256": "12d3a4efa6646b3ece4782f70033b9785bf0d167b553c43e22579b031cea5c4d"
+    },
+    {
+      "source": "NATIVE_ENGINE_PLUGIN.md",
+      "destination": "NATIVE_ENGINE_PLUGIN.md",
+      "sha256": "a5b3de1892d8935f46ea2dce6837447223ccfdf566ca5cf7ebf0abe0ecd3e9d2"
+    },
+    {
+      "source": "README.md",
+      "destination": "docs/upstream/chessany/README.md",
+      "sha256": "03d3c6cc59439126f4cc3ed773cee5eeb81535bda35af0cd23555bbd4537ed4f"
+    },
+    {
+      "source": "android/.gitignore",
+      "destination": "android/.gitignore",
+      "sha256": "8f8fcd6f9dbc3b025bf2a06cd9cbf1b4816d8a54d9ff5e3c3012a4d8d2430570"
+    },
+    {
+      "source": "android/app/.gitignore",
+      "destination": "android/app/.gitignore",
+      "sha256": "93bfe8edb44bfa558fb5e58590c1efd7cd8a5c3293eb69e1b762fac908f39b59"
+    },
+    {
+      "source": "android/app/build.gradle",
+      "destination": "android/app/build.gradle",
+      "sha256": "d269e3326a20f32981a9f33cb202eb7013084b4e0664500c07e54c4461f6c9f8"
+    },
+    {
+      "source": "android/app/capacitor.build.gradle",
+      "destination": "android/app/capacitor.build.gradle",
+      "sha256": "c890e732f3bcea85d256672507ed7107b7d530b96848220653a44e032b1d25e7"
+    },
+    {
+      "source": "android/app/proguard-rules.pro",
+      "destination": "android/app/proguard-rules.pro",
+      "sha256": "a62624d7b48278452544f45d30648f7cc0dafc24561bd2e95074d4f5dab4313a"
+    },
+    {
+      "source": "android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java",
+      "destination": "android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java",
+      "sha256": "f2e64983510b1f1489b71721027151f497e71008bf7dcc323c2f26156d64dd2b"
+    },
+    {
+      "source": "android/app/src/main/AndroidManifest.xml",
+      "destination": "android/app/src/main/AndroidManifest.xml",
+      "sha256": "bcaab57b49f8bcc65dc54354f6eaef6de9f8d84b209e9ce0f5a8b19aad658af8"
+    },
+    {
+      "source": "android/app/src/main/java/com/altorstudio/chessany/HapticTickPlugin.kt",
+      "destination": "android/app/src/main/java/com/altorstudio/chessany/HapticTickPlugin.kt",
+      "sha256": "b0bd5120714fb27c4c70f84cf50110dac81e09e069c5877f2c380f011e99f401"
+    },
+    {
+      "source": "android/app/src/main/java/com/altorstudio/chessany/MainActivity.kt",
+      "destination": "android/app/src/main/java/com/altorstudio/chessany/MainActivity.kt",
+      "sha256": "0ed99ab45930cd52b19012a1ee0c31806cd6446ac7d41106a0c5fb99bc666eec"
+    },
+    {
+      "source": "android/app/src/main/java/com/altorstudio/chessany/UciEnginePlugin.kt",
+      "destination": "android/app/src/main/java/com/altorstudio/chessany/UciEnginePlugin.kt",
+      "sha256": "204a85533876f3d82e9470451527a4ba39c3727275ebe227e80c6403130ecf3f"
+    },
+    {
+      "source": "android/app/src/main/res/drawable-land-hdpi/splash.png",
+      "destination": "android/app/src/main/res/drawable-land-hdpi/splash.png",
+      "sha256": "08cc34ad7713fe7ed58bceaa37b2387b670c53cd60264b4bd6442db3098e75dc"
+    },
+    {
+      "source": "android/app/src/main/res/drawable-land-mdpi/splash.png",
+      "destination": "android/app/src/main/res/drawable-land-mdpi/splash.png",
+      "sha256": "5cf98b4451bd99b20df26f9e608a46946118be6b0ae90762f9ca1786a30c76ff"
+    },
+    {
+      "source": "android/app/src/main/res/drawable-land-xhdpi/splash.png",
+      "destination": "android/app/src/main/res/drawable-land-xhdpi/splash.png",
+      "sha256": "22f87e1e3bc89aa01a7dbc39c9a4db058cd0bf4ad3fe9f55712bf69eb997f4bf"
+    },
+    {
+      "source": "android/app/src/main/res/drawable-land-xxhdpi/splash.png",
+      "destination": "android/app/src/main/res/drawable-land-xxhdpi/splash.png",
+      "sha256": "42aa26392546fcdee1b8d3ac6d4b41bfcceb41dc6a4f3a3c30c24a8a8f4db862"
+    },
+    {
+      "source": "android/app/src/main/res/drawable-land-xxxhdpi/splash.png",
+      "destination": "android/app/src/main/res/drawable-land-xxxhdpi/splash.png",
+      "sha256": "60393ce8636fd263e4e1fea3fd4ab2de948c6295e898fda9b50ac4e5283be809"
+    },
+    {
+      "source": "android/app/src/main/res/drawable-port-hdpi/splash.png",
+      "destination": "android/app/src/main/res/drawable-port-hdpi/splash.png",
+      "sha256": "c5015f4ba3628392b538386c5e210f0b94f352a3160adab934fd0311972137ca"
+    },
+    {
+      "source": "android/app/src/main/res/drawable-port-mdpi/splash.png",
+      "destination": "android/app/src/main/res/drawable-port-mdpi/splash.png",
+      "sha256": "07fa579e1c83e04ba7f9cbcbfcf41b68e15fe3638f2c44a04e58b809103e6b69"
+    },
+    {
+      "source": "android/app/src/main/res/drawable-port-xhdpi/splash.png",
+      "destination": "android/app/src/main/res/drawable-port-xhdpi/splash.png",
+      "sha256": "b73049cb37fe76d6c11b87a796766bf6af0c85483b31eb6a921657b0d764a4b9"
+    },
+    {
+      "source": "android/app/src/main/res/drawable-port-xxhdpi/splash.png",
+      "destination": "android/app/src/main/res/drawable-port-xxhdpi/splash.png",
+      "sha256": "0c7f1212f25b7b90e9a6e1d320013e4ff3d3e03e634cbb07b7b7981cac51627f"
+    },
+    {
+      "source": "android/app/src/main/res/drawable-port-xxxhdpi/splash.png",
+      "destination": "android/app/src/main/res/drawable-port-xxxhdpi/splash.png",
+      "sha256": "3db071a03b2f8ffe0dfd4170fc59842d53cd15bba5e88af59401d58efabf7827"
+    },
+    {
+      "source": "android/app/src/main/res/drawable/splash.png",
+      "destination": "android/app/src/main/res/drawable/splash.png",
+      "sha256": "5cf98b4451bd99b20df26f9e608a46946118be6b0ae90762f9ca1786a30c76ff"
+    },
+    {
+      "source": "android/app/src/main/res/layout/activity_main.xml",
+      "destination": "android/app/src/main/res/layout/activity_main.xml",
+      "sha256": "61e5b7029215a836abe562b61d037bd5e59e68e28cbaab42b9f503ba5bf3ca57"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "destination": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "sha256": "9df7f1f1fb647e45268dcc3d481a845b7b32e064f05c7ba78e76c3f0125a7c76"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+      "destination": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+      "sha256": "9df7f1f1fb647e45268dcc3d481a845b7b32e064f05c7ba78e76c3f0125a7c76"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-hdpi/ic_launcher.png",
+      "destination": "android/app/src/main/res/mipmap-hdpi/ic_launcher.png",
+      "sha256": "383434cf5262c4efdbe5c18370774788bf490b02c89f06b2f5e7ba8c5eeeae28"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-hdpi/ic_launcher_background.png",
+      "destination": "android/app/src/main/res/mipmap-hdpi/ic_launcher_background.png",
+      "sha256": "48bf27c7e50817faa4320fc7b2346b3954265dabed77f31a4ee10f507e7826df"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png",
+      "destination": "android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png",
+      "sha256": "dcbe08e60f83244ad47655baf53f512807d3a36aee5658547fc28f934761d4a9"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png",
+      "destination": "android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png",
+      "sha256": "97ab7fc3fd3250cdb51992fe531e9336e59f0ad3e11c781a0a11e0afc88492d9"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-ldpi/ic_launcher.png",
+      "destination": "android/app/src/main/res/mipmap-ldpi/ic_launcher.png",
+      "sha256": "6fb534231ec2a313ccbe80de5a98781321b092df8d16eaefbe85d42ffa064f8a"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-ldpi/ic_launcher_background.png",
+      "destination": "android/app/src/main/res/mipmap-ldpi/ic_launcher_background.png",
+      "sha256": "e1fdfacdf63e54b1701c6c3be548e6e7e064989d28086c7e51031d311e1c5c54"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-ldpi/ic_launcher_foreground.png",
+      "destination": "android/app/src/main/res/mipmap-ldpi/ic_launcher_foreground.png",
+      "sha256": "f2fc0d9c83a02fff05dc2b0b301ed643239e14a78d96c8616d8104dacc13daeb"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-ldpi/ic_launcher_round.png",
+      "destination": "android/app/src/main/res/mipmap-ldpi/ic_launcher_round.png",
+      "sha256": "a3b604d926fc09057a30929a2d313fd0f0ec4c3a442ed921274af45422a84e83"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-mdpi/ic_launcher.png",
+      "destination": "android/app/src/main/res/mipmap-mdpi/ic_launcher.png",
+      "sha256": "65517b6ed665948ee87ca2337fb3b54acc53045148225cc14ad6f1c7c40ee080"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-mdpi/ic_launcher_background.png",
+      "destination": "android/app/src/main/res/mipmap-mdpi/ic_launcher_background.png",
+      "sha256": "9980afec826210790dbff5a42815e6f1231afabb498cb135a8b30aa73d71dcf7"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png",
+      "destination": "android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png",
+      "sha256": "f3e9d5c252a040f7c142b905759a0774ed015d387617aa7c6f0c676ea10ca31e"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png",
+      "destination": "android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png",
+      "sha256": "5fc33a54bca98d06c5ca93996a11a7dea96011446ec9d1eac918541ddda53c74"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+      "destination": "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+      "sha256": "fae66f4fb36995a8276ba500c0499d3a996c3ec61dae5c5169c4e5b2adf86d6b"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_background.png",
+      "destination": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_background.png",
+      "sha256": "17018ffee68b114b8a54310f70b8948007829447611e0c295041918b036247f9"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png",
+      "destination": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png",
+      "sha256": "d3b635faa1e5758c7cb703f8f9c8092d3ad1c511231e440a158254b06153cfc8"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png",
+      "destination": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png",
+      "sha256": "1ae5c11c808485af064e8c1d419dfa4e2f1cb4a087e6c99cc8ed7b3662b4f91d"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+      "destination": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+      "sha256": "bdb8d59de3f5c858accfcf2585ad9b4e6151941c37e7c63640191b8024827e37"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_background.png",
+      "destination": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_background.png",
+      "sha256": "937a9447bbe9b3744a741613512b5a2958a4547b843ece4bacccbbd7c1c9842e"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png",
+      "destination": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png",
+      "sha256": "b6a5d843b8164bd2860a1ec3b6008c99274ae94a00570ba23b6fb64e2586055e"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png",
+      "destination": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png",
+      "sha256": "687de876150bc6ccb685ea4285bdda85c69f3dbbe15d35bfc212dc534f64779c"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+      "destination": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+      "sha256": "472d678b0258c12da0c797731caf46a962f1d7054928a33fb3f18982a6b6aba8"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png",
+      "destination": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png",
+      "sha256": "f90d30d6fdac30f28511b3bacbdca01a40178cb485c58d732f3e2315b5dac9ae"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
+      "destination": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
+      "sha256": "c2b9df1a9ff86c04439fec446e42e55e1ee67b2f5e81c04f27b891244d58ea90"
+    },
+    {
+      "source": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
+      "destination": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
+      "sha256": "dbcd7367f07958812d1d5a0ec7dc6711d7857472ac7d8daf7564697b2ab2536d"
+    },
+    {
+      "source": "android/app/src/main/res/values/strings.xml",
+      "destination": "android/app/src/main/res/values/strings.xml",
+      "sha256": "ac142e2650d23bdfa045ffc81e39db517b40c22ec07e7d6883e64c07160306a1"
+    },
+    {
+      "source": "android/app/src/main/res/values/styles.xml",
+      "destination": "android/app/src/main/res/values/styles.xml",
+      "sha256": "8207f1e42dd22d6d2fddb0bdad3ee9e7db9535a0368aae0b4daadead05112655"
+    },
+    {
+      "source": "android/app/src/main/res/xml/file_paths.xml",
+      "destination": "android/app/src/main/res/xml/file_paths.xml",
+      "sha256": "a290266da65e30675e410cd8e1c17cde04de40170c9c3b900504e7a24ca79626"
+    },
+    {
+      "source": "android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java",
+      "destination": "android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java",
+      "sha256": "486e7e67ed195d642340a4849575d406c4414e77e21e8bfbe5ef40b796a14557"
+    },
+    {
+      "source": "android/build.gradle",
+      "destination": "android/build.gradle",
+      "sha256": "b3a5697937c8acaa004e980ead6e6c7da717d9dcbbe10af1081cf23ec4915b86"
+    },
+    {
+      "source": "android/capacitor.settings.gradle",
+      "destination": "android/capacitor.settings.gradle",
+      "sha256": "fec205ac2ae2ba9f9766c25ab7c905fcc2c15f4a8be8fa6f8376d4887a3c2c0e"
+    },
+    {
+      "source": "android/gradle.properties",
+      "destination": "android/gradle.properties",
+      "sha256": "fe4d72ab5b4ae2292ac6c5c5e03c0fba8b65091a5c9e200050177416c84e19d3"
+    },
+    {
+      "source": "android/gradle/wrapper/gradle-wrapper.jar",
+      "destination": "android/gradle/wrapper/gradle-wrapper.jar",
+      "sha256": "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172"
+    },
+    {
+      "source": "android/gradle/wrapper/gradle-wrapper.properties",
+      "destination": "android/gradle/wrapper/gradle-wrapper.properties",
+      "sha256": "1adf3caeedad6ae5b3a0a410e1dd94ca552d6e6f02ee68cbaf849cd5e7877d17"
+    },
+    {
+      "source": "android/gradlew",
+      "destination": "android/gradlew",
+      "sha256": "28d2c82e7f9cca986ee8da10ba939cf9260d682f73936b2b6d2545e35360ce7b"
+    },
+    {
+      "source": "android/gradlew.bat",
+      "destination": "android/gradlew.bat",
+      "sha256": "1d297e00bd21de3ace22b4d7f2de1f9dfa858883d66bbf7c1ccbecccec8f4f3b"
+    },
+    {
+      "source": "android/settings.gradle",
+      "destination": "android/settings.gradle",
+      "sha256": "9c6c826e55d5cd4feb1f18f49ce3ab7d19f33bf30893d8750afb2c3b45872934"
+    },
+    {
+      "source": "android/variables.gradle",
+      "destination": "android/variables.gradle",
+      "sha256": "80ca02724ff4a95d1192481c68b00474cb1f8c5767eabbcea00deb28049d06dd"
+    },
+    {
+      "source": "assets/icon-background.png",
+      "destination": "assets/icon-background.png",
+      "sha256": "c4a30a80885db216b056da51b5b8a39b28659708988ce410b7cb59ef6cbbf41a"
+    },
+    {
+      "source": "assets/icon-foreground.png",
+      "destination": "assets/icon-foreground.png",
+      "sha256": "1862af9d757e7916878bc55b278fc6431c3d9e935ea63e4b9061b52279d4ccf3"
+    },
+    {
+      "source": "assets/icon-only.png",
+      "destination": "assets/icon-only.png",
+      "sha256": "87fbe7762227b92801fda64b7a37bb950af95404cf14a395bcfa4cde4d2c43e4"
+    },
+    {
+      "source": "capacitor.config.ts",
+      "destination": "capacitor.config.ts",
+      "sha256": "6e187b7d2d52799d9a388e423f629a020bd0e92927dee71a3978b1ef9139201a"
+    },
+    {
+      "source": "icons/icon-128.webp",
+      "destination": "icons/icon-128.webp",
+      "sha256": "01a3fd55f966f0186fd5044a4a4907248cc4219941903265826e46efa4fc9565"
+    },
+    {
+      "source": "icons/icon-192.webp",
+      "destination": "icons/icon-192.webp",
+      "sha256": "d4ab8819e40a13b4ffd05a57c32e456df08233e3ecadf2707651f80753e54d4b"
+    },
+    {
+      "source": "icons/icon-256.webp",
+      "destination": "icons/icon-256.webp",
+      "sha256": "565323975413f5bdaed0b15faefc7ac0fe8c8430231fd939c1e60da5863bb370"
+    },
+    {
+      "source": "icons/icon-48.webp",
+      "destination": "icons/icon-48.webp",
+      "sha256": "e16f7bf3f6d8fa84bdb7cb8b219b374813cff2b7bf6fd249e4d1f5d9e9ef3a72"
+    },
+    {
+      "source": "icons/icon-512.webp",
+      "destination": "icons/icon-512.webp",
+      "sha256": "e67816d49cea6c33ae3947a7095aad6ca6f1d0dfdb98330f0a5b7edc3c914c3e"
+    },
+    {
+      "source": "icons/icon-72.webp",
+      "destination": "icons/icon-72.webp",
+      "sha256": "d6daf8ea866cd0b3887c66a6e9c9245757d3c51382c13659ab72cd5db5bfc366"
+    },
+    {
+      "source": "icons/icon-96.webp",
+      "destination": "icons/icon-96.webp",
+      "sha256": "aecc3038de690355b9581c460284e0b81db7850aa5481ad831131177b23d9846"
+    },
+    {
+      "source": "index.html",
+      "destination": "index.html",
+      "sha256": "47c7d541d41dc8663ce1132fcab847bfd4c6e830f001363c1b4315edb322623b"
+    },
+    {
+      "source": "package-lock.json",
+      "destination": "package-lock.json",
+      "sha256": "db751c8a627f0c6efff0d15ccdf7ab931d18180fadf47272e23cae988a5ba373"
+    },
+    {
+      "source": "package.json",
+      "destination": "package.json",
+      "sha256": "5b9e6ce847bcdf56be96f98035776088b0dfbf40178cf6e843ca396c5ce4d9ea"
+    },
+    {
+      "source": "public/_headers",
+      "destination": "public/_headers",
+      "sha256": "fbdff411ca5552dcb521cc0934099e34a423f471939052c5774f62da32945ecd"
+    },
+    {
+      "source": "public/_redirects",
+      "destination": "public/_redirects",
+      "sha256": "f4433392a6d92e090d62b64478a645d0e8ae41b63c8752a8ceb173ab483180bd"
+    },
+    {
+      "source": "public/apple-touch-icon.png",
+      "destination": "public/apple-touch-icon.png",
+      "sha256": "e0c0a09d9cd93aea3d0e3e96c8f4206929ce9f3f9842c8a9cae21ed271e51861"
+    },
+    {
+      "source": "public/favicon-32.png",
+      "destination": "public/favicon-32.png",
+      "sha256": "cb71314b10c8c5f0e060738c7aebe649521d53d164038cdb34ef9638b11af781"
+    },
+    {
+      "source": "public/favicon.svg",
+      "destination": "public/favicon.svg",
+      "sha256": "f82516a37465d91020e9e903ebb0d34531e5f7276d7e7ed884ce7bf4a6af024a"
+    },
+    {
+      "source": "public/icon-512.png",
+      "destination": "public/icon-512.png",
+      "sha256": "3e1f4a388cafa4a1da87124e3787c280dd32b86f2cc3f0adff5a5a8c84ae184d"
+    },
+    {
+      "source": "public/manifest.webmanifest",
+      "destination": "public/manifest.webmanifest",
+      "sha256": "40830d1b1f05e3b0d3cc2961c89c3cdb5a33369fdc99dc4ce52a279a5794c52f"
+    },
+    {
+      "source": "public/sounds/board/Capture.mp3",
+      "destination": "public/sounds/board/Capture.mp3",
+      "sha256": "8c685b45b46c83ab849652d5b97abe156cd93c3c3641d35388eb27321a23a494"
+    },
+    {
+      "source": "public/sounds/board/LICENSE.txt",
+      "destination": "public/sounds/board/LICENSE.txt",
+      "sha256": "157d27a2041292646576645b63ed9f2a63ff32ba9457b6a1bd9869c10627ae46"
+    },
+    {
+      "source": "public/sounds/board/Move.mp3",
+      "destination": "public/sounds/board/Move.mp3",
+      "sha256": "2a7e413c55369d252d9847bf98a4bd96b446a3806a4dc1bf6a19f805d40d61d9"
+    },
+    {
+      "source": "scripts/build-stockfish-android.sh",
+      "destination": "scripts/build-stockfish-android.sh",
+      "sha256": "78f583d4e80a27f1647a11fa0776c703282a3719d9b2421330497beec76dff39"
+    },
+    {
+      "source": "scripts/fetch-engines.mjs",
+      "destination": "scripts/fetch-engines.mjs",
+      "sha256": "e30b930c55d05ef0ef086018e3dabb13017bf36aaf3cbde20630e30e0dba3117"
+    },
+    {
+      "source": "scripts/fetch-pieces.mjs",
+      "destination": "scripts/fetch-pieces.mjs",
+      "sha256": "493e4191d9d676944f037da4807e8a3b0c0c15af84bb8bab585ae9aa8edbcc34"
+    },
+    {
+      "source": "scripts/fetch-sounds.mjs",
+      "destination": "scripts/fetch-sounds.mjs",
+      "sha256": "c82a5ba64bcc01c0216c24083df22f0153cc117ae88dc6a164330450b1e0c548"
+    },
+    {
+      "source": "src/App.tsx",
+      "destination": "src/App.tsx",
+      "sha256": "c5accccfef0583c901ef6df0dafde767d1a035c821a6f1a0061c1f463c0ae357"
+    },
+    {
+      "source": "src/archive.ts",
+      "destination": "src/archive.ts",
+      "sha256": "5ad4b1f6eaa4e81570214da5f5decd7cfe391e0a668edfa9fb525971506b58b9"
+    },
+    {
+      "source": "src/chesscom.ts",
+      "destination": "src/chesscom.ts",
+      "sha256": "b317e0853e67b2a72d7070f9add2e346a4433ff157eb1089cfcaa33c6ab65ecb"
+    },
+    {
+      "source": "src/components/AnalysisLines.tsx",
+      "destination": "src/components/AnalysisLines.tsx",
+      "sha256": "316ea0b5c201d80c2c59ade5fc0b41be35cb3ad20f55c00faa78436fd0d19083"
+    },
+    {
+      "source": "src/components/Board.tsx",
+      "destination": "src/components/Board.tsx",
+      "sha256": "1cdaae287bfcb0ece210fe0d4c031fc2f357ef2b6dcb6dc083072b40d71ec331"
+    },
+    {
+      "source": "src/components/BoardNavBar.tsx",
+      "destination": "src/components/BoardNavBar.tsx",
+      "sha256": "5e83bd81c4ceba515d32850fb31c74689659aa0fb282a0b27a37f8086829517e"
+    },
+    {
+      "source": "src/components/ChessgroundBoard.tsx",
+      "destination": "src/components/ChessgroundBoard.tsx",
+      "sha256": "c3eec573133519a87c47f135a41d85dff6b061f26c505381f6be8e779a4b3f47"
+    },
+    {
+      "source": "src/components/EngineConfig.tsx",
+      "destination": "src/components/EngineConfig.tsx",
+      "sha256": "e6ac4a9b549c7770b61c99c323be5bb5feff461b49c9daf972670c5eeaa5601d"
+    },
+    {
+      "source": "src/components/EnginePicker.tsx",
+      "destination": "src/components/EnginePicker.tsx",
+      "sha256": "903fdf7c6f9e94c7c96bd1c4f36c12108c97b737baaed4055bb6317a1d2fb033"
+    },
+    {
+      "source": "src/components/EvalBar.tsx",
+      "destination": "src/components/EvalBar.tsx",
+      "sha256": "96ec08541468d8027d149464888faccd25fc4e569b883a7a7c6d2049a3d3d559"
+    },
+    {
+      "source": "src/components/GameReport.tsx",
+      "destination": "src/components/GameReport.tsx",
+      "sha256": "0f0928b8a0faa41cfcc18495d3e08ab5c0ec90cef6dabdfb620ae16018fb34e9"
+    },
+    {
+      "source": "src/components/MoveFeedback.tsx",
+      "destination": "src/components/MoveFeedback.tsx",
+      "sha256": "71c4f887847a491344dae795ea1f5924c56f1de82c53dd5caa70a7e7cab5535f"
+    },
+    {
+      "source": "src/components/MoveList.tsx",
+      "destination": "src/components/MoveList.tsx",
+      "sha256": "edf5538f4c40a70877212ef09257f7554c13ff6481c9a6636a1677395d392bc1"
+    },
+    {
+      "source": "src/components/MoveTree.tsx",
+      "destination": "src/components/MoveTree.tsx",
+      "sha256": "aecfefde006138af7b1331302b69766897718520304938916d7ccc03350b2d33"
+    },
+    {
+      "source": "src/components/OnlineGames.tsx",
+      "destination": "src/components/OnlineGames.tsx",
+      "sha256": "8f67e6558dffc63d4a1f87115d406fe32ae472d33205949329227ec4d9f5c523"
+    },
+    {
+      "source": "src/components/PlayPanel.tsx",
+      "destination": "src/components/PlayPanel.tsx",
+      "sha256": "4a839560b5bab4543b5cc91e5ce0a8c04b3b18ed95cc47f64e5d5624035873c7"
+    },
+    {
+      "source": "src/components/Settings.tsx",
+      "destination": "src/components/Settings.tsx",
+      "sha256": "4faf555cdb08235657217dd81cb5e479fa04000ba97099454f0dd489d363ea0c"
+    },
+    {
+      "source": "src/components/Sidebar.tsx",
+      "destination": "src/components/Sidebar.tsx",
+      "sha256": "eac725839f03dfa66ae02fd7497178167232b535085aaaa32bbdbc3122e09f6a"
+    },
+    {
+      "source": "src/components/Toaster.tsx",
+      "destination": "src/components/Toaster.tsx",
+      "sha256": "5d453eedd91247a8ce328fc4640a560745be0343b5ff649147f06a58845fe62b"
+    },
+    {
+      "source": "src/engines/Engine.ts",
+      "destination": "src/engines/Engine.ts",
+      "sha256": "1b2e9b3a7b85c480a8fb90d5113f4fad5f1207dc27674f026d064aa8a14844e0"
+    },
+    {
+      "source": "src/engines/NativeUciEngine.ts",
+      "destination": "src/engines/NativeUciEngine.ts",
+      "sha256": "87c38b32f4c24d8b766541b871015a3e578e0ffdbb8dd349c3a4dd530ac28bed"
+    },
+    {
+      "source": "src/engines/UciWorkerEngine.ts",
+      "destination": "src/engines/UciWorkerEngine.ts",
+      "sha256": "e2a7de927cd9fb1321c7984eb2fcb1a99c735bc57b8d4bb24f825d8fbf3db834"
+    },
+    {
+      "source": "src/engines/diag.ts",
+      "destination": "src/engines/diag.ts",
+      "sha256": "a75b131f6cd84cbb679d33222d75922b110bdc1a24eb7fa0a2bc11fed66f95a5"
+    },
+    {
+      "source": "src/engines/native/uciEnginePlugin.ts",
+      "destination": "src/engines/native/uciEnginePlugin.ts",
+      "sha256": "3804e537a24b3ab9603b04708554f1f41cf92fbe1e79317ab460209c5dfc30a6"
+    },
+    {
+      "source": "src/engines/registry.ts",
+      "destination": "src/engines/registry.ts",
+      "sha256": "aabda35a070daaebfce2e8fc2e0b6de1664c2e1dd0fbd33b7d7ea3994ca18b59"
+    },
+    {
+      "source": "src/engines/uci.ts",
+      "destination": "src/engines/uci.ts",
+      "sha256": "6627335e7ab557fabbd21672baa83a3367e37d5a4f53be967adea3e78e2b9910"
+    },
+    {
+      "source": "src/engines/useAnalysis.ts",
+      "destination": "src/engines/useAnalysis.ts",
+      "sha256": "8b2c263a01357d6e8925eb02f9ee0aef2cf6a3c91f8365d9f8dc4da605d8b127"
+    },
+    {
+      "source": "src/engines/useCoach.ts",
+      "destination": "src/engines/useCoach.ts",
+      "sha256": "7437af25095cbec84f2219ecb4c695f0add5edfe1617264229b31ca056195418"
+    },
+    {
+      "source": "src/feedback.ts",
+      "destination": "src/feedback.ts",
+      "sha256": "eeb864ba3844d4762e435a50b1c21817c88c5251f520be74cb603308690a809f"
+    },
+    {
+      "source": "src/game/chess.ts",
+      "destination": "src/game/chess.ts",
+      "sha256": "7f5878b0f8cfd420b4f0bc471fd33fc2f83bd3c545a8b1830146aba76282ca82"
+    },
+    {
+      "source": "src/game/pgn.ts",
+      "destination": "src/game/pgn.ts",
+      "sha256": "bff9f56b9fb5e259b4d4365a82dc6420fcc343780104aa6d39e8222497dbceb6"
+    },
+    {
+      "source": "src/game/report.ts",
+      "destination": "src/game/report.ts",
+      "sha256": "ce559755d83b2df93919e11e99b1e19b2117714215451e77024008b392d0416f"
+    },
+    {
+      "source": "src/game/shapes.ts",
+      "destination": "src/game/shapes.ts",
+      "sha256": "294b9eee07ae019194f0566712f8c0c8fb89a95a4cd67efbc2a95a8699140964"
+    },
+    {
+      "source": "src/game/tree.ts",
+      "destination": "src/game/tree.ts",
+      "sha256": "45be2e625590a8cec16b4f02e9847de052aceeabe590588e9b42f6dc86a6bb60"
+    },
+    {
+      "source": "src/hooks/useFitViewport.ts",
+      "destination": "src/hooks/useFitViewport.ts",
+      "sha256": "30c20b509e4e244bc73f51434e19e5e4d69684a3502021c8365f19240e394845"
+    },
+    {
+      "source": "src/index.css",
+      "destination": "src/index.css",
+      "sha256": "8a433e1ea4a5701bb3999bcc47ccd70d7a9408f71dba6f13ec8987e140dd8c8f"
+    },
+    {
+      "source": "src/lichess.ts",
+      "destination": "src/lichess.ts",
+      "sha256": "9a1bf281f66b4d4d91b6028f68fd7770c4563c1305005c29c5b9a4d4139cd8b7"
+    },
+    {
+      "source": "src/main.tsx",
+      "destination": "src/main.tsx",
+      "sha256": "2dd775ec22890e50caecacc5fffe4ab700424a915504c1c5053fdc578b5c486b"
+    },
+    {
+      "source": "src/nav.ts",
+      "destination": "src/nav.ts",
+      "sha256": "d7239dc9223a9bc9e495f26818a987331b84eddf962fd0da832f9bdd04c91522"
+    },
+    {
+      "source": "src/onlineGames.ts",
+      "destination": "src/onlineGames.ts",
+      "sha256": "4fe0934d8a4c3f19b85799a6ffa5ae3884482849e6eec24ca9c5025ac9e9f7db"
+    },
+    {
+      "source": "src/openings.ts",
+      "destination": "src/openings.ts",
+      "sha256": "067aaeabdf4632e9a301a5e75872ebdb541a5420d18fda7db5714d69e2b1bb70"
+    },
+    {
+      "source": "src/prefs.ts",
+      "destination": "src/prefs.ts",
+      "sha256": "8156df71a92bfd1a4c3598eedf9f90293056f1743e5fe9d5d5c71d77ee93a023"
+    },
+    {
+      "source": "src/screens/AnalysisBoardScreen.tsx",
+      "destination": "src/screens/AnalysisBoardScreen.tsx",
+      "sha256": "631d4dfea154bb040f2b710ab4dd31d54bee7aad3c9b3cf120d7aed102c668f9"
+    },
+    {
+      "source": "src/screens/AnalyzeGameScreen.tsx",
+      "destination": "src/screens/AnalyzeGameScreen.tsx",
+      "sha256": "58a404177290c167e898740c60a09f2c0d7e6c9f4c7a98e69a41893082a8cee3"
+    },
+    {
+      "source": "src/screens/ArchiveScreen.tsx",
+      "destination": "src/screens/ArchiveScreen.tsx",
+      "sha256": "02f4d00e8d5328912fadb1bb778fea0630e625cc46808acc4a983318b601e0cb"
+    },
+    {
+      "source": "src/screens/BoardEditorScreen.tsx",
+      "destination": "src/screens/BoardEditorScreen.tsx",
+      "sha256": "874ac11c56d12408f03a5522667ed74cabb7ce37d7096a59448074ba3a951a5e"
+    },
+    {
+      "source": "src/screens/OpeningsScreen.tsx",
+      "destination": "src/screens/OpeningsScreen.tsx",
+      "sha256": "4c2fee344c785af320ff8585e071fe6fb3047a7be94fefeb28c526e2e5d740aa"
+    },
+    {
+      "source": "src/screens/PlayScreen.tsx",
+      "destination": "src/screens/PlayScreen.tsx",
+      "sha256": "7b5a362617b0706107fc4edc6bc019cf675a07330d73043e02848ce4d89c82a2"
+    },
+    {
+      "source": "src/settings.ts",
+      "destination": "src/settings.ts",
+      "sha256": "e88a464981086adbe736226a277b7d5247461ba4f15bbdf2683ff0c1b1c717cf"
+    },
+    {
+      "source": "src/store.ts",
+      "destination": "src/store.ts",
+      "sha256": "c8a6bc11dbb18cb7228760afe33bd64c5380bf5e21a7667e7bb2f53f652a86e7"
+    },
+    {
+      "source": "src/toast.ts",
+      "destination": "src/toast.ts",
+      "sha256": "cd24323be9b9161511dff3c759d3e22053709676773c582c01c7d6bea2ee8314"
+    },
+    {
+      "source": "src/vite-env.d.ts",
+      "destination": "src/vite-env.d.ts",
+      "sha256": "424faf9241dd699dda995b367ed36665732da1e6ec1f33b2fd40394488ecac92"
+    },
+    {
+      "source": "tsconfig.json",
+      "destination": "tsconfig.json",
+      "sha256": "656c2f35e00f06b87c70ffa01d4da9c70e486dd965f00e6fad9aeceaee0cb3ff"
+    },
+    {
+      "source": "vite.config.ts",
+      "destination": "vite.config.ts",
+      "sha256": "89147ac01ea863efc1973a749fa7eba05f08f602319cbd0c873176d67dd0b767"
+    }
+  ],
+  "excluded": "Untracked/generated files, .git history, node_modules, dist, logs. Upstream workflows and local launcher config archived as inactive reference."
+}

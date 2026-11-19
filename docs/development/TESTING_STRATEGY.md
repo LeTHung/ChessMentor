@@ -1,6 +1,6 @@
 # Chiến lược kiểm thử
 
-Hiện tại chạy script docs và kiểm fixture; chưa có test ứng dụng vì chưa implement. Check này không thay API/runtime/ML test.
+Nền Chessany đã nhập: chạy npm ci và npm run build; smoke play/analysis/editor/archive/openings, engine worker, PGN/FEN. Script docs/fixture kiểm đặc tả ChessMentor. Backend/ML mới chưa triển khai; build/check docs không thay API/runtime/ML test.
 
 | Lớp tương lai | Owner/review | Case cần chứng minh |
 |---|---|---|

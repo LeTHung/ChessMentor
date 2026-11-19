@@ -4,20 +4,20 @@ TV1 — Trần Nhựt Phong; TV2 — Lê Tiến Hưng; TV3 — Khổng Phú Cư�
 
 | ID | Owner/review | Phụ thuộc | Đầu ra | Nghiệm thu |
 |---|---|---|---|---|
-| T01 | TV2/TV3 | — | Quyết định quyền/kiến trúc | Có phương án UI hợp quyền |
+| T01 | TV2/TV1+TV3 | — | Nhập nền Chessany, manifest, cài/build, kiểm nguyên trạng | Nền chạy từ ChessMentor; UI cũ giữ nguyên; không active deploy upstream |
 | T02 | TV2/TV1+TV3 | T01 | Contract/DB/fixture v1 | Field/enum/routes đồng nhất |
-| T03 | TV1/TV2 | T02 | Mock và wireframe | Flow hồ sơ→bài→next |
+| T03 | TV1/TV2 | T01,T02 | Tích hợp nav và mock module luyện trên UI cũ; adapter ChessgroundBoard | Hồ sơ→bài→next; không dùng store game để chốt attempt |
 | T04 | TV3/TV2 | T01 | Importer và 100 puzzle | FEN setup+line hợp lệ, provenance |
 | T05 | TV2/TV3 | T02,T04 | API vertical slice | Transaction/retry không trùng |
-| T06 | TV1/TV2 | T03,T05 | UI vertical slice | P1 demo end-to-end thật |
+| T06 | TV1/TV2 | T03,T05 | Nối module training vào API, giữ các màn Chessany | P1 thật; promotion/revision/reload, play/analysis không hồi quy |
 | T07 | TV2/TV3 | T05 | Hint/telemetry/export | Label server, consent/cutoff đúng |
 | T08 | TV1/TV2 | T06,T07 | Assessment/dashboard | Pre/post tách, hint bị chặn |
 | T09 | TV3/TV2 | T04,T07 | Feature builder + audit | Không dùng dữ liệu tương lai |
 | T10 | TV1/TV2 | T06 | Pilot/thu dữ liệu (cả ba hỗ trợ) | Consent, lịch30×4×15, biên bản pilot |
 | T11 | TV3/TV1 | T09,T10 | Snapshot và LR ứng viên | Count/split/hash, train≥1k khi cần |
-| T12 | TV2/TV3 | T07,T11 | Registry/job/gate/rollback | Fail không thay active |
-| T13 | TV3/TV1 | T11,T12 | Policy+thực nghiệm | Frozen/update cùng holdout |
-| T14 | TV1/TV2 | T08,T12,T13 | UI lý do + E2E | Reload/retry/fallback rõ |
+| T12 | TV2/TV3 | T07,T11 | Job/registry/active pointer/rollback; dùng gate result của TV3 | Fail/reject không thay active; hash/schema đúng |
+| T13 | TV3/TV1+TV2 | T11,T12 | Policy, gate metrics và thực nghiệm ba tiêu chí | Frozen/update cùng holdout; truy vết tương tác→model→đề xuất |
+| T14 | TV1/TV2 | T08,T12,T13 | UI lý do/xác suất/version + E2E mới và smoke Chessany | Reload/retry/fallback rõ; play/analysis/PGN/editor/archive/openings giữ hành vi |
 | T15 | TV2/TV1+TV3 | T14 | Release/demo/report ghép | Máy mới chạy theo docs; mọi người có phần báo cáo |
 
 T10 bắt đầu tuyển/consent ngay P0, dependency T06 chỉ áp dụng buổi thu thật, không chặn tuyển. T13 có thể viết policy scaffold sớm với mock; nghiệm thu cần model/version thật.
@@ -26,17 +26,17 @@ T10 bắt đầu tuyển/consent ngay P0, dependency T06 chỉ áp dụng buổi
 
 | Người | Ngày1 | Ngày2 | Ngày3 |
 |---|---|---|---|
-| TV1 — Trần Nhựt Phong | Đọc PRD/flow; sketch 5 màn | Review contract và public fields | Mock route, error và handoff TV2 |
-| TV2 — Lê Tiến Hưng | Audit quyền + gửi câu hỏi cần nhóm/giảng viên chốt | Chốt phương án UI, contract/DDL | DB fixture và endpoint scaffold, review TV1 |
+| TV1 — Trần Nhựt Phong | Chạy nền, đọc App/nav/Sidebar/ChessgroundBoard; ghi smoke | Review API, thiết kế adapter và state luyện riêng | Mock module trên UI hiện có, lỗi/promotion và handoff TV2 |
+| TV2 — Lê Tiến Hưng | Kiểm import manifest/cài/build và máy chạy; ghi nguồn nền | Review contract/DDL, chốt adapter với TV1, interface TV3 | DB fixture/endpoint scaffold, hướng dẫn chạy, review UI |
 | TV3 — Khổng Phú Cường | Xác minh CC0/header + kế hoạch thu | Review feature/label và split | Import thử100 bài, audit line và handoff TV2 |
 
-Cả ba: ngày1 phân lịch/recruit, ngày2 thống nhất ownership, ngày3 demo mock + ghi blockers. Chưa gọi thu thập hoặc code scaffold là đã hoàn thành ở repo tài liệu này.
+Cả ba: ngày1 phân lịch/recruit, ngày2 thống nhất ownership, ngày3 demo mock + ghi blockers. Đã nhập mã nền không đồng nghĩa T01 đã review hết runtime, hoặc các task backend/ML đã hoàn thành. Xem VALIDATION cho check thực tế.
 
 ## Mốc bàn giao theo task
 
 | Task | Mốc trong kế hoạch 28 ngày |
 |---|---|
-| T01,T02 | Ngày 1–2: quyền/contract chốt trước code phụ thuộc |
+| T01,T02 | Ngày 1–2: kiểm nền/contract trước code phụ thuộc |
 | T03,T04 | Ngày 2–3: mock và 100 puzzle hợp lệ |
 | T05,T06 | Ngày 4–7: slice thật tích hợp trước cuối tuần 1 |
 | **T07** | Telemetry/consent tối thiểu ngày 7, hoàn thiện hint/export ngày 9 |
