@@ -159,6 +159,19 @@ Hai lệnh đầu kiểm đặc tả/fixture, không chứng minh API hoặc ML 
 
 Stockfish/Coach có sẵn hỗ trợ chơi và phân tích; riêng chúng chưa chứng minh hệ thống học từ người dùng. Lưu lịch sử hoặc tăng depth chưa đủ. Phần học và bằng chứng ba tiêu chí phải được nhóm triển khai, không đánh dấu hoàn thành chỉ vì đã nhập nền. Xem [ma trận môn học](docs/product/COURSE_REQUIREMENTS.md).
 
+## Quy trình làm việc nhóm
+
+Nhánh tích hợp là **dev**. Tạo nhánh công việc từ dev mới nhất và mở mọi PR công việc vào **dev**. Chỉ mở PR **dev → main** khi bản hoàn chỉnh đã được kiểm thử, nghiệm thu và cả nhóm duyệt. main giữ bản ổn định; không push trực tiếp vào main.
+
+```powershell
+git fetch origin
+git switch dev
+git pull --ff-only origin dev
+git switch -c feat/TV1-T06-training-ui
+```
+
+Tên nhánh trên là ví dụ; thay theo thành viên/task. Khi mở PR trên GitHub, kiểm tra **base: dev**. Xem đầy đủ [quy tắc Git và review](docs/development/GIT_WORKFLOW.md).
+
 ## Phân công lại — 4 tuần
 
 | Thành viên            | Trách nhiệm trên nền đã nhập                                                                         | Reviewer                                     |

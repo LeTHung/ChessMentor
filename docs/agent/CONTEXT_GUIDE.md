@@ -1,6 +1,6 @@
 # Context theo tác vụ
 
-Mọi task: AGENTS.md → README.md → ownership → backlog task ID.
+Mọi task: AGENTS.md → README.md → ownership → backlog task ID. Đọc Git workflow trước thao tác nhánh/PR: nhánh công việc tạo từ dev, merge vào dev; chỉ bản hoàn chỉnh đã duyệt mới đi từ dev sang main.
 
 | Task | Đọc thêm |
 |---|---|

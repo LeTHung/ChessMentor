@@ -16,7 +16,7 @@ Giữ hồ sơ local, 3 chủ đề fork/pin/mate, assessment, luyện nhiều n
 
 ## Nhịp phối hợp và gate
 
-Mỗi ngày cập nhật blocker ngắn; ngày 5 trở đi ghép main thường xuyên, cuối mỗi tuần demo 15 phút. TV2 điều phối; mỗi người kiểm thử và viết báo cáo phần mình ngay trong tuần. Gate không đạt thì sửa trước mở thu thật/kích hoạt model; cắt UI phụ, không cắt consent/validation/leakage checks.
+Mỗi ngày cập nhật blocker ngắn; ngày 5 trở đi ghép vào dev thường xuyên, cuối mỗi tuần demo 15 phút. TV2 điều phối; mỗi người kiểm thử và viết báo cáo phần mình ngay trong tuần. Gate không đạt thì sửa trước mở thu thật/kích hoạt model; cắt UI phụ, không cắt consent/validation/leakage checks.
 
 Tuyển và hẹn lịch từ ngày 1, mỗi thành viên khoảng 10 người. Pretest trước buổi luyện đầu, posttest sau buổi cuối; 4 buổi luyện ngày 10–19, không cộng pre/post vào mẫu train. Hiệu quả học tập trong thời gian ngắn chỉ là thăm dò. Ngày 14 hụt lịch thì tuyển dự phòng để thu bù trước ngày 21. Nếu vẫn thiếu, báo số thực và giới hạn; không nhân bản hoặc âm thầm kéo quá 4 tuần.
 

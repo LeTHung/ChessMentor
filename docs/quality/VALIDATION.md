@@ -39,3 +39,9 @@ Khi repo còn chỉ đặc tả, đã chạy check_docs.py, check_audit.py và a
 ## Kiểm tra trước đẩy GitHub — 19/11/2026
 
 Đã chạy lại npm run build, check_docs.py và check_audit.py thành công. Fetch origin xác nhận main local và origin/main cùng commit trước khi tạo commit mới. Stage 177 file; node_modules, dist, binary engine sinh, logs và dữ liệu private không được đưa vào commit. Kiểm staged whitespace phát hiện một dòng trống có khoảng trắng ở android/build.gradle:4 từ upstream; giữ nguyên để bảo toàn SHA256 snapshot, không ghi staged whitespace check là pass. Reviewer vẫn theo bảng bàn giao ở trên.
+
+## Thiết lập nhánh dev — 19/11/2026
+
+Theo yêu cầu chủ dự án, tạo dev từ main hiện tại và cập nhật AGENTS.md, README.md, Git workflow, context guide, implementation plan và DoD: nhánh công việc → dev; bản hoàn chỉnh đã nghiệm thu và được nhóm duyệt mới dev → main. Đây là commit thiết lập ban đầu trên dev theo yêu cầu; các công việc tiếp theo dùng PR vào dev. Main không nhận thay đổi của đợt thiết lập này.
+
+Đã chạy python scripts/check_docs.py thành công và git diff --check không lỗi. Chỉ sửa quy trình/tài liệu, không đổi contract hoặc mã ứng dụng; không cần chạy lại build cho đợt này. Reviewer đề xuất: TV2 điều phối quy trình, TV1/TV3 xác nhận cách mở PR và gate phát hành. Chưa ghi nhận reviewer đã duyệt; quy tắc trong repo chưa phải cấu hình branch protection bắt buộc trên GitHub.
