@@ -22,6 +22,7 @@ export default defineConfig({
   plugins: [react(), crossOriginIsolation],
   server: {
     port: 5173,
+    proxy: { "/api/demo/training": "http://127.0.0.1:8000" },
   },
   // The engine workers in public/engines are plain classic scripts loaded at
   // runtime; keep Vite from trying to pre-bundle or transform them.
