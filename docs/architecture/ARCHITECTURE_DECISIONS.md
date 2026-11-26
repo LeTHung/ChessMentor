@@ -21,3 +21,7 @@ Theo yêu cầu chủ dự án, lịch chính đổi thành 4 tuần, dự trù 
 Chủ dự án yêu cầu dùng nguyên ../chessany, không xây lại từ đầu. Nhập 150 file tracked, giữ UI/engine/Android/assets và notice, giữ .git/docs/contracts của nhóm. Workflow deploy/release lưu tham chiếu không active. Thay ADR 002 và phương án UI tự viết.
 
 TV1 mở rộng navigation/ChessgroundBoard qua adapter, state luyện riêng. TV2 bổ sung FastAPI/SQLite/telemetry/registry; TV3 ML học tương tác. Giữ contract v1, lịch 4 tuần. Đây là thay đổi nền/phân công, không khẳng định backend/ML đã chạy. Owner TV2; reviewer TV1 nền/UI, TV3 ML/data. [Tiêu chí môn học](../product/COURSE_REQUIREMENTS.md).
+
+## ADR — Phân công theo chức năng
+
+Kế hoạch hiện hành giao mỗi thành viên một chức năng từ UI đến dữ liệu và kiểm thử. Bản 4 tuần dùng một mức gợi ý và cập nhật mô hình thủ công. Xem [phân công hiện hành](../planning/MODULE_OWNERSHIP.md).

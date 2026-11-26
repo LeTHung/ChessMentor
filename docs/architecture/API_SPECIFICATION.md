@@ -21,7 +21,7 @@ Kiểu TypeScript tham khảo nằm tại [types.ts](../../contracts/types.ts); 
 | POST /sessions/{id}/recommendations | none → RecommendationPublic+PuzzlePublic+Attempt | 201 | phiên active; thiếu model dùng fallback; active attempt trả 409 |
 | GET /attempts/{id} | none → Attempt | 200 | tự chốt timeout nếu đã quá deadline |
 | POST /attempts/{id}/moves | MoveSubmission → MoveResult | 200 | revision đúng, UCI hợp lệ và đúng lượt; sai line trả accepted=false và failed |
-| POST /attempts/{id}/hints | HintRequest → HintEvent+content+Attempt | 200 | level=count+1, max3; assessment 409 |
+| POST /attempts/{id}/hints | HintRequest → HintEvent+content+Attempt | 200 | MVP chỉ nhận level=1, tối đa một lần; assessment 409 |
 | POST /attempts/{id}/finish | FinishRequest → Attempt | 200 | chỉ abandoned; server tự chốt solved/failed/timeout |
 | POST /attempts/{id}/events | ClientEvent → InteractionEvent | 201 | chỉ focus/blur; không được gửi move/hint/finish giả |
 | GET /learners/{id}/progress | from_at?,to_at? → ProgressSummary | 200 | window ≤366 ngày, from≤to; rỗng metrics null |

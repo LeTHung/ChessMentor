@@ -5,7 +5,7 @@ Chủ dự án chốt ngày 19/11/2026: clone nền Chessany local rồi mở r�
 | Yêu cầu thầy giao | Thiết kế | Bằng chứng | Owner / reviewer |
 |---|---|---|---|
 | Kết nối người dùng với trí tuệ nhân tạo (học máy) để đạt các mục tiêu có ý nghĩa | Luyện fork/pin/mate; LR dự đoán solve-no-hint; policy chọn bài vừa sức/chủ đề yếu | UI probability/reason/version; pre/post trên bài mới tương đương | TV1 UI, TV3 predict/policy; TV2 review |
-| Một hệ thống trong đó trí thông minh phát triển và cải thiện theo thời gian | Model frozen đối chứng; cập nhật trọng số từ dữ liệu mới, gate trước active và rollback | Snapshot theo thời gian, model hashes, TrainingRun; logloss/Brier frozen vs updated cùng holdout, số mẫu/độ bất định | TV3 train/evaluate, TV2 registry; TV1 review |
+| Một hệ thống trong đó trí thông minh phát triển và cải thiện theo thời gian | Model frozen đối chứng; cập nhật trọng số từ dữ liệu mới, gate trước active và rollback | Snapshot theo thời gian, model hashes, TrainingRun; logloss/Brier frozen vs updated cùng holdout, số mẫu/độ bất định | TV3 cập nhật thủ công, quản lý phiên bản và đánh giá; TV1 review |
 | Trí thông minh được cải thiện bằng cách xem cách người dùng tương tác với hệ thống | Server ghi move/hint/terminal/duration, label; features từ lịch sử trước attempt; train dữ liệu có consent | event → attempt → snapshot → dataset → TrainingRun → model → recommendation; kiểm cutoff/source/consent | TV2 telemetry/export, TV3 feature/audit; TV1 review |
 
 ## Vòng học phải trình diễn
