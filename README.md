@@ -147,7 +147,7 @@ python scripts/audit_dataset.py --help
 
 Hai lệnh đầu kiểm đặc tả/fixture, không chứng minh API hoặc ML đã hoạt động. Khi có dữ liệu tương tác thật mới chạy audit với đường dẫn dataset tương ứng; không cần dataset để chơi/phân tích hiện tại.
 
-**Chưa triển khai:** hồ sơ/consent học viên, assessment, puzzle training, dashboard tiến bộ, FastAPI/SQLite, telemetry và mô hình học từ tương tác/retrain. Vì vậy chưa có bước đăng nhập, tạo database, cấu hình `.env` hay chạy backend trong hướng dẫn sử dụng hiện tại. TV2 bổ sung backend; TV3 làm ML trong backend; TV1 gắn module mới lên UI sẵn có. Contract v1 giữ nguyên.
+**Chưa triển khai:** hồ sơ/consent học viên, assessment, puzzle training, dashboard tiến bộ, FastAPI/SQLite, telemetry và mô hình học từ tương tác/retrain. Vì vậy chưa có bước đăng nhập, tạo database, cấu hình `.env` hay chạy backend trong hướng dẫn sử dụng hiện tại. Mỗi người làm giao diện, API và kiểm thử cho chức năng mình. Phạm vi là MVP huấn luyện viên 4 tuần.
 
 ## Ba yêu cầu của thầy là tiêu chí bắt buộc
 
@@ -167,7 +167,7 @@ Nhánh tích hợp là **dev**. Tạo nhánh công việc từ dev mới nhất 
 git fetch origin
 git switch dev
 git pull --ff-only origin dev
-git switch -c feat/TV1-T06-training-ui
+git switch -c feat/TV2-T06-training-ui
 ```
 
 Tên nhánh trên là ví dụ; thay theo thành viên/task. Khi mở PR trên GitHub, kiểm tra **base: dev**. Xem đầy đủ [quy tắc Git và review](docs/development/GIT_WORKFLOW.md).
@@ -176,9 +176,9 @@ Tên nhánh trên là ví dụ; thay theo thành viên/task. Khi mở PR trên G
 
 | Thành viên            | Trách nhiệm trên nền đã nhập                                                                         | Reviewer                                     |
 | --------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| TV1 — Trần Nhựt Phong | Giữ/tích hợp UI Chessany; thêm hồ sơ/assessment/training/progress, adapter bàn cờ, E2E và báo cáo UX | TV2 — Lê Tiến Hưng                           |
-| TV2 — Lê Tiến Hưng    | Tích hợp nền, backend/API/DB, nhãn/telemetry, export, registry/job/rollback; báo cáo hệ thống        | TV3 — Khổng Phú Cường; TV1 review API public |
-| TV3 — Khổng Phú Cường | Kho puzzle, features, ML/policy/retrain, kiểm định cải thiện và báo cáo thực nghiệm                  | TV1 — Trần Nhựt Phong; TV2 review dữ liệu    |
+| TV1 — Trần Nhựt Phong | Đánh giá và tiến bộ: hồ sơ, pre/posttest, báo cáo tiến bộ | TV2 — Lê Tiến Hưng                           |
+| TV2 — Lê Tiến Hưng    | Luyện giải bài: kho puzzle, bàn cờ, một gợi ý, lưu và export lượt | TV3 — Khổng Phú Cường; TV1 review API public |
+| TV3 — Khổng Phú Cường | Đề xuất: baseline, Logistic Regression, cập nhật thủ công và đánh giá mô hình | TV1 — Trần Nhựt Phong; TV2 review dữ liệu    |
 
 P0 ngày 1–3: kiểm nền/contract/adapter; P1 ngày 4–7: mở bài → trả lời → lưu attempt → bài tiếp; P2 tuần 2: pilot/thu thật/baseline; P3 tuần 3: retrain và cá nhân hóa; P4 tuần 4: đánh giá khóa/demo/báo cáo. Dự trù 20 giờ/người/tuần, mỗi người tuyển khoảng 10 người. [Backlog](docs/planning/TASK_BREAKDOWN.md) ghi đầu ra và nghiệm thu.
 

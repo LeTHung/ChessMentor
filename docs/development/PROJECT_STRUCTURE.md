@@ -4,7 +4,7 @@
 
 | Mã đang có | Mở rộng / owner |
 |---|---|
-| screens/*, App.tsx, nav.ts, Sidebar.tsx | TV1 giữ view cũ, thêm learner/assessment/training/progress |
+| screens/*, App.tsx, nav.ts, Sidebar.tsx | TV2 điều phối navigation; mỗi người thêm màn hình chức năng mình |
 | components/ChessgroundBoard.tsx | TV1 adapter qua props, không dựng board mới |
 | components/Board.tsx, store.ts | Giữ state play/analysis; training có store riêng |
 | game/*, engines/* | Giữ helper/engine, TV2 điều phối sửa khi cần, TV1 đồng review |

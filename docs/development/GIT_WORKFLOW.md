@@ -17,13 +17,13 @@ Ví dụ task T06 của TV1 (đổi tên nhánh theo task thực tế):
 git fetch origin
 git switch dev
 git pull --ff-only origin dev
-git switch -c feat/TV1-T06-training-ui
+git switch -c feat/TV2-T06-training-ui
 ```
 
 Commit ngắn chỉ rõ hành vi; mỗi PR một task có output/check/reviewer/ảnh hoặc API fixture. Push nhánh công việc rồi mở PR với **base: dev**, **compare: nhánh công việc**:
 
 ```powershell
-git push -u origin feat/TV1-T06-training-ui
+git push -u origin feat/TV2-T06-training-ui
 ```
 
 Hằng ngày fetch origin và merge origin/dev vào nhánh công việc để nhận thay đổi chung; xử lý conflict, chạy check rồi mới push. Chỉ switch/pull khi thay đổi local đã được lưu an toàn. Không dùng reset/force-push để bỏ code người khác.

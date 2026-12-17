@@ -7,7 +7,7 @@ Theo yêu cầu chủ dự án ngày 19/11/2026, dùng nguyên nền Chessany lo
 | Thành phần | Kết quả đọc mã / tích hợp |
 |---|---|
 | App.tsx, nav.ts, Sidebar | Navigation Zustand; Analysis Board dùng view play + mode analysis. TV1 thêm module luyện. |
-| ChessgroundBoard.tsx | Board qua props FEN/onMove; TV1 dùng adapter training xử lý promotion/revision. |
+| ChessgroundBoard.tsx | Board qua props FEN/onMove; TV2 dùng adapter training xử lý promotion/revision. |
 | Board.tsx, store.ts | Gắn state game cũ; giữ cho play/analysis, training dùng store riêng. |
 | engines/*, useCoach.ts, game/report.ts | UCI worker/native, đánh giá/giải thích nước đi; chưa có học hành vi người dùng. ML mới ở backend. |
 | archive.ts, screens, openings.ts | Giữ lưu ván/PGN/FEN/editor/khai cuộc; không tự đưa archive cũ vào dataset có consent. |
