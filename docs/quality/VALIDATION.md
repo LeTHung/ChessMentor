@@ -45,3 +45,17 @@ Khi repo còn chỉ đặc tả, đã chạy check_docs.py, check_audit.py và a
 Theo yêu cầu chủ dự án, tạo dev từ main hiện tại và cập nhật AGENTS.md, README.md, Git workflow, context guide, implementation plan và DoD: nhánh công việc → dev; bản hoàn chỉnh đã nghiệm thu và được nhóm duyệt mới dev → main. Đây là commit thiết lập ban đầu trên dev theo yêu cầu; các công việc tiếp theo dùng PR vào dev. Main không nhận thay đổi của đợt thiết lập này.
 
 Đã chạy python scripts/check_docs.py thành công và git diff --check không lỗi. Chỉ sửa quy trình/tài liệu, không đổi contract hoặc mã ứng dụng; không cần chạy lại build cho đợt này. Reviewer đề xuất: TV2 điều phối quy trình, TV1/TV3 xác nhận cách mở PR và gate phát hành. Chưa ghi nhận reviewer đã duyệt; quy tắc trong repo chưa phải cấu hình branch protection bắt buộc trên GitHub.
+
+## Đồng bộ backlog, ownership và đặc tả theo báo cáo cuối kỳ — 31/12/2026
+
+Trên nhánh `docs/sync-tasks-and-spec` (tạo từ `dev` `219c915`), đã rà soát và cập nhật đồng bộ `docs/planning/{TASK_BREAKDOWN,MODULE_OWNERSHIP,IMPLEMENTATION_PLAN}.md`, `docs/product/{PRD,FEATURE_SPEC,COURSE_REQUIREMENTS}.md`, `docs/architecture/{DATABASE_SCHEMA,API_SPECIFICATION,MODULE_DESIGN,UPSTREAM_AUDIT,ARCHITECTURE_DECISIONS}.md`, `docs/ml/{ML_CONTRACT,EVALUATION}.md`, `docs/development/{PROJECT_STRUCTURE,GIT_WORKFLOW,TESTING_STRATEGY}.md`, `docs/quality/ACCEPTANCE_CRITERIA.md` và `src/modules/README.md`.
+
+- **Tác động contract:** Không sửa `contracts/v1.json`, `contracts/types.ts`, `contracts/examples.json` (giữ nguyên 14 entities, 18 routes) và không sửa mã ứng dụng. Ghi rõ quy trình PR riêng nếu chuẩn hóa 4 route helper cục bộ ngoài `v1.json`.
+- **Check thực tế:**
+  - `python scripts/check_docs.py`: PASS (cây tài liệu, liên kết Markdown, 14 entities, 18 routes, example references và DAG 15 task `T01–T15`).
+  - `python scripts/check_audit.py`: PASS.
+  - `python scripts/audit_dataset.py --help`: Exit 0.
+  - `python -m unittest discover -s backend/tests`: Ran 11 tests in 4.636s — OK.
+  - `git diff --check`: Exit 0, không lỗi whitespace.
+- **Hạn chế còn lại:** Không chạy lại `npm run build`/browser E2E vì đợt này chỉ sửa tài liệu. Các số liệu lệch trong file báo cáo Word/PDF (1.500 vs 3.000 bài, split 270/270 vs 288/252), việc hợp nhất các nhánh `local/*` vào `dev` và PR contract cho route helper vẫn cần nhóm chốt riêng.
+- **Reviewer đề xuất:** TV1 Trần Nhựt Phong (hồ sơ/đánh giá/tiến bộ), TV2 Lê Tiến Hưng (tích hợp/schema/training), TV3 Khổng Phú Cường (ML/quản trị ML/đánh giá). Chưa ghi nhận reviewer đã duyệt.

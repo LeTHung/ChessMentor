@@ -1,21 +1,22 @@
 # Database v1
 
-SQLite, foreign_keys ON, WAL. Kiểu logic/field/null/default chuẩn tại [contract](../../contracts/v1.json); UUID/Timestamp/FEN/UCI lưu TEXT, bool INTEGER CHECK IN(0,1), probability REAL CHECK BETWEEN 0 AND 1, duration INTEGER CHECK>=0, object/array JSON TEXT có json_valid. PK id trừ profile PK user_id; FK ON DELETE RESTRICT mặc định.
+SQLite, foreign_keys ON, WAL. Lược đồ gồm **17 bảng** (tương ứng 14 entity trong [contract](../../contracts/v1.json) cùng các bảng phụ trợ xác thực, lưu vết, rút dữ liệu và bộ đề đối ứng); cài đặt tham chiếu tại [schema.sql](../../backend/app/db/schema.sql). Kiểu logic/field/null/default chuẩn tại [contract](../../contracts/v1.json); UUID/Timestamp/FEN/UCI lưu TEXT, bool INTEGER CHECK IN(0,1), probability REAL CHECK BETWEEN 0 AND 1, duration INTEGER CHECK>=0, object/array JSON TEXT có json_valid. PK id trừ profile PK user_id; FK ON DELETE RESTRICT mặc định.
 
 | Bảng | Field bổ sung/constraint | Index |
 |---|---|---|
-| users | User + device_id FK devices, profile_token_hash nullable | device_id |
+| users | User + device_id FK devices, experiment_group ('personalized'\|'fixed'), pretest_form ('A'\|'B'), profile_token_hash nullable UNIQUE | device_id |
 | devices | id TEXT PK, token_hash TEXT UNIQUE, created_at TEXT NOT NULL | token_hash |
 | learner_profiles | LearnerProfile; theme_stats JSON | PK user_id FK users CASCADE |
 | puzzles | Puzzle; UNIQUE(dataset_version,id), UNIQUE(dataset_version,position_group) sau dedup | rating; themes qua puzzle_themes |
-| puzzle_themes | puzzle_id FK, theme TEXT, PK(puzzle_id,theme) | theme,puzzle_id |
+| puzzle_themes | puzzle_id FK, theme TEXT CHECK('fork','pin','mate'), PK(puzzle_id,theme) | theme,puzzle_id |
+| assessment_sets | id PK, form_code CHECK('A','B'), position_order CHECK(1..12), primary_theme CHECK('fork','pin','mate'), puzzle_id FK puzzles UNIQUE; UNIQUE(form_code,position_order) | UNIQUE(form_code,position_order), UNIQUE(puzzle_id) |
 | training_sessions | TrainingSession; user_id FK users CASCADE | user_id,started_at |
 | recommendations | Recommendation; session_id FK sessions CASCADE,puzzle_id FK puzzles,model FK nullable | session_id,created_at |
 | attempts | Attempt; FK session,rec,puzzle,model; recommendation_id UNIQUE | session_id,started_at; model_version_id |
-| move_submissions | id PK,attempt_id FK CASCADE,uci TEXT,revision INTEGER,accepted bool,server_at TEXT | UNIQUE(attempt_id,revision) |
+| move_submissions | id PK,attempt_id FK CASCADE,uci TEXT,revision INTEGER,accepted bool,opponent_uci TEXT nullable,last_san TEXT nullable,server_at TEXT | UNIQUE(attempt_id,revision) |
 | interaction_events | InteractionEvent; FK attempt CASCADE, payload JSON | attempt_id,server_at |
-| hint_events | HintEvent; FK attempt CASCADE, UNIQUE(attempt_id,level) | attempt_id |
-| model_versions | ModelVersion; training_run_id FK training_runs | unique partial status='active' |
+| hint_events | HintEvent; content TEXT NOT NULL, FK attempt CASCADE, UNIQUE(attempt_id,level) | attempt_id |
+| model_versions | ModelVersion; training_run_id FK training_runs, metrics JSON nullable | unique partial status='active' |
 | training_runs | TrainingRun; metrics JSON nullable | status,created_at |
 | idempotency_records | principal,method,path,key composite PK; request_hash,response JSON,status_code,expires_at | expires_at |
 | dataset_snapshots | version PK,manifest_sha256,cutoff_at,source_counts JSON,path | cutoff_at |
