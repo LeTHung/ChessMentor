@@ -24,4 +24,4 @@ TV1 mở rộng navigation/ChessgroundBoard qua adapter, state luyện riêng. T
 
 ## ADR — Phân công theo chức năng
 
-Kế hoạch hiện hành giao mỗi thành viên một chức năng từ UI đến dữ liệu và kiểm thử. Bản 4 tuần dùng một mức gợi ý và cập nhật mô hình thủ công. Xem [phân công hiện hành](../planning/MODULE_OWNERSHIP.md).
+Kế hoạch hiện hành thay thế cách chia cắt ngang FE/BE cũ nêu trong ADR 009 bằng mô hình phân công theo chức năng dọc: mỗi thành viên sở hữu giao diện, API, lưu trữ, kiểm thử và báo cáo của chức năng mình (TV1: đánh giá & tiến bộ; TV2: luyện giải bài & điều phối file chung gồm schema 17 bảng, `App`/`nav`, `package.json`/lockfile; TV3: đề xuất cá nhân hóa, ML & màn quản trị ML). Bản 4 tuần giữ một mức gợi ý (`level=1`) và cơ chế cập nhật mô hình thủ công có Validation Gate và rollback. Xem [phân công hiện hành](../planning/MODULE_OWNERSHIP.md).

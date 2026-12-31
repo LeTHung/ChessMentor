@@ -2,7 +2,7 @@
 
 Nguồn chuẩn **spec-first**: [contracts/v1.json](../../contracts/v1.json), ký pháp kiểu và default được định nghĩa trong file. Đây là DSL đặc tả đọc được, không giả là JSON Schema/OpenAPI đã chạy. TV2 khi implement phải chuyển đầy đủ sang Pydantic/OpenAPI trong một PR được TV1/TV3 review; lúc đó lưu snapshot OpenAPI sinh và bỏ vai trò nguồn chuẩn DSL. Không sửa hai nguồn chuẩn song song.
 
-Base `/api/v1`. Tất cả routes do TV2 triển khai; TV1 gọi routes người học, TV3 dùng admin khi demo/export. User và LearnerProfile 1–1. ID UUID v4 do server cấp, ngoại lệ Puzzle ID nguồn có namespace `lichess:<id>`, event UUID client. Trường bắt buộc trừ ký hiệu ?, null chỉ nếu có |null; không ngầm đổi null thành 0. Timestamp UTC ISO8601 Z; duration ms; FEN chuẩn 6 trường; UCI regex trong contract, SAN chỉ hiển thị. Enum lowercase, field snake_case.
+Base `/api/v1`. Phân công routes theo chức năng dọc khớp [MODULE_OWNERSHIP](../planning/MODULE_OWNERSHIP.md): TV1 sở hữu `/learners*`, `/learners/{id}/progress` và chế độ assessment; TV2 sở hữu `/sessions*`, `/attempts*` và điều phối tầng dùng chung (`db`, auth, idempotency, router); TV3 sở hữu `/sessions/{id}/recommendations`, `/models/active`, `/admin/training-runs*`. User và LearnerProfile 1–1. ID UUID v4 do server cấp, ngoại lệ Puzzle ID nguồn có namespace `lichess:<id>`, event UUID client. Trường bắt buộc trừ ký hiệu ?, null chỉ nếu có |null; không ngầm đổi null thành 0. Timestamp UTC ISO8601 Z; duration ms; FEN chuẩn 6 trường; UCI regex trong contract, SAN chỉ hiển thị. Enum lowercase, field snake_case.
 
 Kiểu TypeScript tham khảo nằm tại [types.ts](../../contracts/types.ts); đây là bản chiếu không được thay đổi độc lập với v1.json. CI đối chiếu tên field. Không dùng kiểu server Puzzle làm response public.
 
@@ -35,7 +35,11 @@ Auth local tối thiểu: device token tạo lúc bootstrap cài đặt bằng C
 
 Lỗi chung `{"error":{"code":"REVISION_CONFLICT","message":"Tải lại trạng thái bài","request_id":"uuid","details":{"expected_revision":2}}}`. 400 BAD_REQUEST/thiếu key, 401 UNAUTHORIZED, 403 FORBIDDEN, 404 NOT_FOUND, 409 REVISION_CONFLICT/ATTEMPT_TERMINAL/ACTIVE_ATTEMPT/CATALOG_EXHAUSTED/KEY_REUSED/TRAINING_BUSY, 422 VALIDATION_ERROR/ILLEGAL_MOVE, 429 RATE_LIMITED, 500 INTERNAL_ERROR, 503 DB_BUSY. Không trả stack hoặc lời giải. Hint/move/finish tăng revision trong transaction; unique/compare-and-swap chống hai tab. Clock client chỉ metadata, clock server chốt duration.
 
-RecommendationPublic bỏ feature_snapshot. PuzzlePublic chỉ id,dataset_version,fen,themes,rating; không solution/source URL (URL gốc có thể lộ lời giải). ModelPublic bỏ artifact_path. Model version nullable chỉ khi baseline; policy_version vẫn phải có. Attempt liên kết recommendation, model trùng recommendation; label chỉ server tính khi terminal. Không trả consent_at_start/source cho client nếu không cần.
+RecommendationPublic bỏ feature_snapshot. PuzzlePublic giữ nguyên các trường `id,dataset_version,fen,themes,rating` trong `contracts/v1.json` v1.0.0; không gửi solution/source URL (URL gốc có thể lộ lời giải). Khi attempt đang `active`, máy chủ/UI ẩn tên đòn chiến thuật (`themes` rỗng hoặc ẩn khỏi giao diện) để tránh lộ gợi ý trước khi nộp bài, chỉ mở khóa sau terminal. ModelPublic bỏ artifact_path. Model version nullable chỉ khi baseline; policy_version vẫn phải có. Attempt liên kết recommendation, model trùng recommendation; label chỉ server tính khi terminal. Không trả consent_at_start/source cho client nếu không cần.
+
+## Route phụ trợ cục bộ ngoài `contracts/v1.json` v1.0.0
+
+Contract chuẩn v1.0.0 giữ nguyên **18 routes**. Nếu bản tích hợp dùng thêm route phụ trợ như `GET /health`, `GET /bootstrap` (bootstrap `device_token` local), `GET /admin/overview` hoặc `POST /admin/models/{id}/activate` (phục vụ đối chứng và nút rollback trên Màn Quản trị ML), các route này phải đi qua một PR đề xuất đổi contract riêng được TV1/TV2/TV3 duyệt trước khi đưa vào `contracts/v1.json` và `contracts/types.ts`.
 
 ## Ví dụ nhất quán
 

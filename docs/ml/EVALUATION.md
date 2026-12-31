@@ -2,13 +2,13 @@
 
 ## Đánh giá dự đoán
 
-TV3 khóa snapshot/cutoff/seed trước train. So baseline Elo, model frozen train đoạn đầu và model updated chỉ thêm dữ liệu trước mốc đánh giá. Cùng holdout tương lai, cùng feature builder, cùng danh sách attempt; report logloss, Brier, reliability 5 bins với count, AUC chỉ khi hai lớp. Report theo user/theme/cold-start và bootstrap theo user, không giả mỗi attempt là người độc lập. Không tune test cuối. Chỉ gọi cải thiện khi kết quả/độ bất định hỗ trợ; báo trường hợp update tệ hoặc gate reject.
+TV3 khóa snapshot/cutoff/seed trước train. Ngoài so sánh chính giữa baseline Elo, model frozen (V1) và model updated (V2), bảng đối chứng ngoại tuyến mở rộng lên 7 phương pháp: Prior Baseline, Elo Baseline, Naïve Bayes (GaussianNB), Decision Tree (`max_depth=5`), kNN (`k=15`), LR V1 (frozen) và LR V2 (updated) trên cùng holdout tương lai, cùng feature builder và cùng danh sách attempt. Report logloss, Brier, reliability 5 bins với count, AUC chỉ khi hai lớp (bổ sung Accuracy, F1 tham khảo). Report theo user/theme/cold-start và bootstrap theo user, không giả mỗi attempt là người độc lập. Lưu ý khi chia theo mốc thời gian toàn cục đồng thời tách rời `position_group`, tỷ lệ validation/test thực tế có thể lệch nhẹ quanh 15%/15% (ví dụ 1.260/288/252 trên 1.800 mẫu) và cần công bố số thực tế. Không tune test cuối. Chỉ gọi cải thiện khi kết quả/độ bất định hỗ trợ; báo trường hợp update tệ hoặc gate reject.
 
 ## Đánh giá đề xuất và học tập
 
 30 người phân ngẫu nhiên 15 fixed/15 personalized, stratify mức pretest. Fixed chọn rating theo pretest rồi giữ policy không cập nhật; personalized dùng policy-v1. Cùng số buổi/thời lượng/kho đủ bài mới; phân nhóm trước thu. Pre/post mỗi bộ 12 câu (4 fork/4 pin/4 mate) ghép rating ±100 và độ dài lời giải tương đương, hai bộ không trùng position group, đối hoán A/B để giảm hiệu ứng đề. Không hint, không tập lại đề kiểm tra.
 
-Outcome chính: thay đổi điểm post-pre trên bài mới; phụ: duration và hint trong practice, tỷ lệ hoàn thành, mức phù hợp p. Báo median/IQR và khoảng tin cậy chênh lệch; số người nhỏ nên kết quả thăm dò, không tuyên bố nhân quả chắc chắn. Tỷ lệ đúng practice tăng không đủ vì policy thay độ khó. Model chung được cập nhật theo thời gian: ghi version từng attempt và phân tích nhiễu do nhóm/thời gian.
+Outcome chính: thay đổi điểm post-pre trên bài mới; phụ: duration và hint trong practice, tỷ lệ hoàn thành, mức phù hợp p. Báo median/IQR, kiểm định phi tham số **Mann-Whitney U** cho chênh lệch `posttest - pretest` giữa hai nhóm A/B và khoảng tin cậy chênh lệch; số người nhỏ nên kết quả thăm dò, không tuyên bố nhân quả chắc chắn. Tỷ lệ đúng practice tăng không đủ vì policy thay độ khó. Model chung được cập nhật theo thời gian: ghi version từng attempt và phân tích nhiễu do nhóm/thời gian. Tách bạch tuyệt đối số liệu người học thật với bộ benchmark mô phỏng tái lập (`seed=42`, `source='synthetic'`); nếu chưa đủ người thật phải ghi rõ kết quả mô phỏng chỉ phục vụ kiểm chứng kỹ thuật.
 
 ## Demo tái lập cuối kỳ (8–10 phút)
 

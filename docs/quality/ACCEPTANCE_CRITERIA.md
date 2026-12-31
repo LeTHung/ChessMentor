@@ -8,7 +8,7 @@
 | AC4 | ≥1.000 real hợp lệ, riêng train nếu yêu cầu; audit/provenance/split | TV3 |
 | AC5 | Feature cutoff replay và không current hint/time leakage | TV3 |
 | AC6 | Baseline/LR/frozen/update report cùng holdout, có CI/giới hạn | TV3 |
-| AC7 | Retrain có version/gate/rollback, thiếu model vẫn luyện | TV2 |
+| AC7 | Retrain có version/gate/rollback, thiếu model vẫn luyện | TV3 (TV2 review tích hợp) |
 | AC8 | Pre/post bài mới tương đương; không kết luận từ practice accuracy | TV1+TV3 |
 | AC9 | Máy mới/demo theo README, quyền sử dụng/tài nguyên rõ | TV2 |
 
