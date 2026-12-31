@@ -4,6 +4,7 @@ import { useStore } from "./store";
 
 export type View =
   | "training"
+  | "admin"
   | "play"
   | "analyzeGame"
   | "boardEditor"
@@ -18,6 +19,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { view: "training", label: "Luyện giải bài cờ", icon: "♞" },
+  { view: "admin", label: "Quản trị ML", icon: "🧪" },
   { view: "play", label: "Play Chess", icon: "♟️" },
   { view: "analyzeGame", label: "Analyze Game", icon: "📈" },
   { view: "boardEditor", label: "Board Editor", icon: "✏️" },
