@@ -1,0 +1,398 @@
+[
+  {
+    "id": "assess:A01",
+    "dataset_version": "assessment-v1",
+    "form_code": "A",
+    "position_order": 1,
+    "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+    "solution_uci": [
+      "d1d8"
+    ],
+    "themes": [
+      "mate"
+    ],
+    "rating": 920,
+    "position_group": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:A02",
+    "dataset_version": "assessment-v1",
+    "form_code": "A",
+    "position_order": 2,
+    "fen": "7k/8/5KQ1/8/8/8/8/8 w - - 0 1",
+    "solution_uci": [
+      "g6g7"
+    ],
+    "themes": [
+      "mate"
+    ],
+    "rating": 980,
+    "position_group": "7k/8/5KQ1/8/8/8/8/8 w - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:A03",
+    "dataset_version": "assessment-v1",
+    "form_code": "A",
+    "position_order": 3,
+    "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+    "solution_uci": [
+      "h5f7"
+    ],
+    "themes": [
+      "mate"
+    ],
+    "rating": 1050,
+    "position_group": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:A04",
+    "dataset_version": "assessment-v1",
+    "form_code": "A",
+    "position_order": 4,
+    "fen": "3r2k1/5ppp/8/8/8/8/4RPPP/4R1K1 w - - 0 1",
+    "solution_uci": [
+      "e2e8",
+      "d8e8",
+      "e1e8"
+    ],
+    "themes": [
+      "mate"
+    ],
+    "rating": 1240,
+    "position_group": "3r2k1/5ppp/8/8/8/8/4RPPP/4R1K1 w - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:A05",
+    "dataset_version": "assessment-v1",
+    "form_code": "A",
+    "position_order": 5,
+    "fen": "r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1",
+    "solution_uci": [
+      "b5c7"
+    ],
+    "themes": [
+      "fork"
+    ],
+    "rating": 940,
+    "position_group": "r3k3/8/8/1N6/8/8/8/4K3 w - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:A06",
+    "dataset_version": "assessment-v1",
+    "form_code": "A",
+    "position_order": 6,
+    "fen": "6k1/6pp/2q5/5N2/8/8/5PPP/6K1 w - - 0 1",
+    "solution_uci": [
+      "f5e7"
+    ],
+    "themes": [
+      "fork"
+    ],
+    "rating": 1030,
+    "position_group": "6k1/6pp/2q5/5N2/8/8/5PPP/6K1 w - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:A07",
+    "dataset_version": "assessment-v1",
+    "form_code": "A",
+    "position_order": 7,
+    "fen": "4k3/8/8/8/7r/8/8/3QK3 w - - 0 1",
+    "solution_uci": [
+      "d1a4"
+    ],
+    "themes": [
+      "fork"
+    ],
+    "rating": 1100,
+    "position_group": "4k3/8/8/8/7r/8/8/3QK3 w - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:A08",
+    "dataset_version": "assessment-v1",
+    "form_code": "A",
+    "position_order": 8,
+    "fen": "r3k2r/3ppp2/8/1N6/8/8/5PPP/4K3 w - - 0 1",
+    "solution_uci": [
+      "b5c7",
+      "e8d8",
+      "c7a8"
+    ],
+    "themes": [
+      "fork"
+    ],
+    "rating": 1260,
+    "position_group": "r3k2r/3ppp2/8/1N6/8/8/5PPP/4K3 w - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:A09",
+    "dataset_version": "assessment-v1",
+    "form_code": "A",
+    "position_order": 9,
+    "fen": "4k3/4q3/8/8/8/8/8/R4K2 w - - 0 1",
+    "solution_uci": [
+      "a1e1"
+    ],
+    "themes": [
+      "pin"
+    ],
+    "rating": 960,
+    "position_group": "4k3/4q3/8/8/8/8/8/R4K2 w - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:A10",
+    "dataset_version": "assessment-v1",
+    "form_code": "A",
+    "position_order": 10,
+    "fen": "6k1/8/4r3/8/8/8/B7/6K1 w - - 0 1",
+    "solution_uci": [
+      "a2e6"
+    ],
+    "themes": [
+      "pin"
+    ],
+    "rating": 1040,
+    "position_group": "6k1/8/4r3/8/8/8/B7/6K1 w - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:A11",
+    "dataset_version": "assessment-v1",
+    "form_code": "A",
+    "position_order": 11,
+    "fen": "4k3/5p2/2n5/8/2B5/8/5PPP/6K1 w - - 0 1",
+    "solution_uci": [
+      "c4b5"
+    ],
+    "themes": [
+      "pin"
+    ],
+    "rating": 1120,
+    "position_group": "4k3/5p2/2n5/8/2B5/8/5PPP/6K1 w - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:A12",
+    "dataset_version": "assessment-v1",
+    "form_code": "A",
+    "position_order": 12,
+    "fen": "4k3/4q3/8/8/8/8/5PPP/R4RK1 w - - 0 1",
+    "solution_uci": [
+      "a1e1",
+      "e7e1",
+      "f1e1"
+    ],
+    "themes": [
+      "pin"
+    ],
+    "rating": 1220,
+    "position_group": "4k3/4q3/8/8/8/8/5PPP/R4RK1 w - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:B01",
+    "dataset_version": "assessment-v1",
+    "form_code": "B",
+    "position_order": 1,
+    "fen": "4r1k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1",
+    "solution_uci": [
+      "e8e1"
+    ],
+    "themes": [
+      "mate"
+    ],
+    "rating": 920,
+    "position_group": "4r1k1/5ppp/8/8/8/8/5PPP/6K1 b - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:B02",
+    "dataset_version": "assessment-v1",
+    "form_code": "B",
+    "position_order": 2,
+    "fen": "8/8/8/8/8/5kq1/8/7K b - - 0 1",
+    "solution_uci": [
+      "g3g2"
+    ],
+    "themes": [
+      "mate"
+    ],
+    "rating": 980,
+    "position_group": "8/8/8/8/8/5kq1/8/7K b - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:B03",
+    "dataset_version": "assessment-v1",
+    "form_code": "B",
+    "position_order": 3,
+    "fen": "rnb1k1nr/pppp1ppp/8/2b1p3/2B1P2q/2N5/PPPP1PPP/R1BQK1NR b KQkq - 4 4",
+    "solution_uci": [
+      "h4f2"
+    ],
+    "themes": [
+      "mate"
+    ],
+    "rating": 1050,
+    "position_group": "rnb1k1nr/pppp1ppp/8/2b1p3/2B1P2q/2N5/PPPP1PPP/R1BQK1NR b KQkq -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:B04",
+    "dataset_version": "assessment-v1",
+    "form_code": "B",
+    "position_order": 4,
+    "fen": "4r1k1/4rppp/8/8/8/8/5PPP/3R2K1 b - - 0 1",
+    "solution_uci": [
+      "e7e1",
+      "d1e1",
+      "e8e1"
+    ],
+    "themes": [
+      "mate"
+    ],
+    "rating": 1240,
+    "position_group": "4r1k1/4rppp/8/8/8/8/5PPP/3R2K1 b - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:B05",
+    "dataset_version": "assessment-v1",
+    "form_code": "B",
+    "position_order": 5,
+    "fen": "4k3/8/8/8/1n6/8/8/R3K3 b - - 0 1",
+    "solution_uci": [
+      "b4c2"
+    ],
+    "themes": [
+      "fork"
+    ],
+    "rating": 940,
+    "position_group": "4k3/8/8/8/1n6/8/8/R3K3 b - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:B06",
+    "dataset_version": "assessment-v1",
+    "form_code": "B",
+    "position_order": 6,
+    "fen": "6k1/5ppp/8/8/5n2/2Q5/6PP/6K1 b - - 0 1",
+    "solution_uci": [
+      "f4e2"
+    ],
+    "themes": [
+      "fork"
+    ],
+    "rating": 1030,
+    "position_group": "6k1/5ppp/8/8/5n2/2Q5/6PP/6K1 b - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:B07",
+    "dataset_version": "assessment-v1",
+    "form_code": "B",
+    "position_order": 7,
+    "fen": "3qk3/8/8/7R/8/8/8/4K3 b - - 0 1",
+    "solution_uci": [
+      "d8a5"
+    ],
+    "themes": [
+      "fork"
+    ],
+    "rating": 1100,
+    "position_group": "3qk3/8/8/7R/8/8/8/4K3 b - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:B08",
+    "dataset_version": "assessment-v1",
+    "form_code": "B",
+    "position_order": 8,
+    "fen": "4k3/5ppp/8/8/1n6/8/3PPP2/R3K2R b - - 0 1",
+    "solution_uci": [
+      "b4c2",
+      "e1d1",
+      "c2a1"
+    ],
+    "themes": [
+      "fork"
+    ],
+    "rating": 1260,
+    "position_group": "4k3/5ppp/8/8/1n6/8/3PPP2/R3K2R b - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:B09",
+    "dataset_version": "assessment-v1",
+    "form_code": "B",
+    "position_order": 9,
+    "fen": "r4k2/8/8/8/8/8/4Q3/4K3 b - - 0 1",
+    "solution_uci": [
+      "a8e8"
+    ],
+    "themes": [
+      "pin"
+    ],
+    "rating": 960,
+    "position_group": "r4k2/8/8/8/8/8/4Q3/4K3 b - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:B10",
+    "dataset_version": "assessment-v1",
+    "form_code": "B",
+    "position_order": 10,
+    "fen": "6k1/b7/8/8/8/4R3/8/6K1 b - - 0 1",
+    "solution_uci": [
+      "a7e3"
+    ],
+    "themes": [
+      "pin"
+    ],
+    "rating": 1040,
+    "position_group": "6k1/b7/8/8/8/4R3/8/6K1 b - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:B11",
+    "dataset_version": "assessment-v1",
+    "form_code": "B",
+    "position_order": 11,
+    "fen": "6k1/5ppp/8/2b5/8/2N5/5PPP/4K3 b - - 0 1",
+    "solution_uci": [
+      "c5b4"
+    ],
+    "themes": [
+      "pin"
+    ],
+    "rating": 1120,
+    "position_group": "6k1/5ppp/8/2b5/8/2N5/5PPP/4K3 b - -",
+    "source_url": "local:assessment-v1"
+  },
+  {
+    "id": "assess:B12",
+    "dataset_version": "assessment-v1",
+    "form_code": "B",
+    "position_order": 12,
+    "fen": "r4rk1/5ppp/8/8/8/8/4Q3/4K3 b - - 0 1",
+    "solution_uci": [
+      "a8e8",
+      "e2e8",
+      "f8e8"
+    ],
+    "themes": [
+      "pin"
+    ],
+    "rating": 1220,
+    "position_group": "r4rk1/5ppp/8/8/8/8/4Q3/4K3 b - -",
+    "source_url": "local:assessment-v1"
+  }
+]

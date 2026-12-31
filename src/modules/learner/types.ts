@@ -1,0 +1,73 @@
+export type {
+  Attempt,
+  LearnerProfile,
+  ProgressSummary,
+  PuzzlePublic,
+  RecommendationPublic,
+  ThemeStat,
+  TrainingSession,
+  User,
+} from "../../../contracts/types";
+
+import type {
+  Attempt,
+  LearnerProfile,
+  PuzzlePublic,
+  RecommendationPublic,
+  TrainingSession,
+  User,
+} from "../../../contracts/types";
+
+export interface CreateLearnerRequest {
+  display_name: string;
+  consent: boolean;
+}
+
+export interface LearnerAuthResponse {
+  user: User;
+  profile: LearnerProfile;
+  profile_token: string;
+}
+
+export interface SessionDetailResponse extends TrainingSession {
+  active_attempt: Attempt | null;
+  active_puzzle: PuzzlePublic | null;
+  completed_count: number;
+  total_count: number | null;
+  form_code: "A" | "B" | null;
+}
+
+export interface RecommendationBundle {
+  recommendation: RecommendationPublic;
+  puzzle: PuzzlePublic;
+  attempt: Attempt;
+}
+
+export interface MoveResult {
+  attempt: Attempt;
+  accepted: boolean;
+  opponent_uci: string | null;
+  last_san: string | null;
+}
+
+export interface ApiErrorEnvelope {
+  error: {
+    code: string;
+    message: string;
+    request_id: string;
+    details?: Record<string, unknown>;
+  };
+}
+
+export type BackendMode = "api" | "mock";
+
+export const THEME_LABELS: Record<string, string> = {
+  fork: "Đòn đôi (Fork)",
+  pin: "Ghim quân (Pin)",
+  mate: "Chiếu hết (Mate)",
+};
+
+export function betaMean(stat: { alpha: number; beta: number }): number {
+  const denom = stat.alpha + stat.beta;
+  return denom > 0 ? stat.alpha / denom : 0.5;
+}

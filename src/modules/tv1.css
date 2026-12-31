@@ -1,0 +1,441 @@
+/* Scoped styles for TV1 modules (Learner, Assessment A/B, Progress).
+   Reuses Chessany design tokens so light & dark themes match seamlessly. */
+
+.tv1-page {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tv1-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+
+.tv1-banner-warn {
+  border-color: #d99b26;
+  background: rgba(217, 155, 38, 0.1);
+  color: var(--text);
+}
+
+.tv1-banner-err {
+  border-color: #d45b5b;
+  background: rgba(212, 91, 91, 0.12);
+  color: var(--text);
+}
+
+.tv1-banner-ok {
+  border-color: var(--accent);
+  background: rgba(79, 189, 96, 0.12);
+  color: var(--text);
+}
+
+.tv1-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow-card), var(--neu-out);
+}
+
+.tv1-card-title {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tv1-card-sub {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+.tv1-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.tv1-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 920px) {
+  .tv1-grid-2,
+  .tv1-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tv1-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.tv1-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.tv1-input,
+.tv1-select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 500 14px var(--font-sans);
+  box-shadow: var(--neu-in);
+}
+
+.tv1-input:focus-visible,
+.tv1-select:focus-visible,
+.tv1-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tv1-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  margin-bottom: 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.tv1-checkbox-row input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+.tv1-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.tv1-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 13.5px var(--font-sans);
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.12s ease, border-color 0.12s ease;
+}
+
+.tv1-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.tv1-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.tv1-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tv1-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent-2);
+  color: var(--on-accent);
+}
+
+.tv1-btn-danger {
+  border-color: #d45b5b;
+  color: #f08a8a;
+  background: rgba(212, 91, 91, 0.1);
+}
+
+:root[data-theme="light"] .tv1-btn-danger {
+  color: #9e2626;
+}
+
+.tv1-profile-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tv1-profile-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.tv1-profile-item.active {
+  border-color: var(--accent);
+  background: rgba(79, 189, 96, 0.08);
+}
+
+.tv1-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  color: var(--text-2);
+  background: var(--surface);
+}
+
+.tv1-badge-accent {
+  border-color: var(--accent);
+  color: var(--accent-light);
+  background: rgba(79, 189, 96, 0.12);
+}
+
+.tv1-badge-warn {
+  border-color: #d99b26;
+  color: #d99b26;
+  background: rgba(217, 155, 38, 0.12);
+}
+
+.tv1-meta {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  margin-top: 3px;
+}
+
+.tv1-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  word-break: break-all;
+}
+
+/* Assessment active board layout */
+.tv1-assess-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 540px) minmax(260px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 920px) {
+  .tv1-assess-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tv1-assess-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tv1-timer {
+  font-size: 15px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+}
+
+.tv1-timer.low {
+  border-color: #d45b5b;
+  color: #f08a8a;
+}
+
+:root[data-theme="light"] .tv1-timer.low {
+  color: #9e2626;
+}
+
+.tv1-progress-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: visible;
+}
+
+.tv1-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+.tv1-target-line {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 70%;
+  width: 2px;
+  border-left: 2px dashed var(--text-dim);
+  pointer-events: none;
+}
+
+.tv1-target-caption {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 6px;
+}
+
+.tv1-kpi {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.tv1-kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.tv1-kpi-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 6px;
+}
+
+.tv1-kpi-sub {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+.tv1-roadmap {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 780px) {
+  .tv1-roadmap {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tv1-stage {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.tv1-stage.current {
+  border-color: var(--accent);
+  background: rgba(79, 189, 96, 0.08);
+}
+
+.tv1-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.tv1-table th,
+.tv1-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.tv1-table th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+}
+
+.tv1-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 16px;
+}
+
+.tv1-modal {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: var(--shadow-card);
+}
+
+.tv1-theme-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.tv1-theme-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.tv1-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 14px 0;
+}
+
+.tv1-small-btn {
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
