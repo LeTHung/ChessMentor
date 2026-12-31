@@ -23,12 +23,14 @@ Ba thay đổi khác nhau: (1) mỗi terminal cập nhật Beta(alpha+=y,beta+=1
 
 Retrain cuối ngày qua CLI/admin hoặc cuối buổi demo, ≥100 real mới kể từ active, train≥1.000 và đủ hai lớp mỗi tập; trước đủ ngưỡng chỉ tạo baseline/ứng viên pilot, không gọi model nghiệm thu. Một job, snapshot bất biến. Train 3 giá trị C={0.1,1,10} chọn trên validation logloss; test khóa chỉ dùng một lần đánh giá cuối. Không fit scaler trên validation/test.
 
-Gate đề xuất cần nhóm chốt sau pilot: ≥100 validation, ≥20 mỗi lớp; logloss ứng viên thấp hơn active ≥0.005, Brier không tệ hơn quá0.005. Nếu không đủ bằng chứng hoặc metric xấu: rejected, giữ active. Không bảo đảm mỗi retrain sẽ cải thiện. Mọi run ghi metrics, sample counts, code hash, dataset/feature/policy versions, seed. Repeated validation gây overfit: giới hạn lịch run và tách test cuối không dùng chọn model.
+Gate đề xuất cần nhóm chốt sau pilot: ≥100 validation, ≥20 mỗi lớp; logloss ứng viên thấp hơn active ≥0.005, Brier không tệ hơn quá0.005. Nếu không đủ bằng chứng hoặc metric xấu: rejected, giữ active. Không bảo đảm mỗi retrain sẽ cải thiện. Mọi run ghi metrics, sample counts, code hash, dataset/feature/policy versions, seed. Repeated validation gây overfit: giới hạn lịch run và tách test cuối không dùng chọn model. Ở pha đánh giá ngoại tuyến, nhóm đối chứng thêm các mô hình cổ điển (Naïve Bayes, Decision Tree `max_depth=5`, kNN `k=15`) trên cùng tập `features-v1`, trong khi Logistic Regression L2 vẫn là mô hình phục vụ chính.
 
 Lưu pipeline joblib, manifest JSON và SHA256 trong artifacts/<model_id>/; chỉ load artifact nhóm tạo, không nhận pickle upload. Registry model_versions DB, active pointer atomic; startup kiểm schema/hash, lỗi rollback version trước hoặc baseline. Giữ ít nhất hai bản đã qua gate. Crash train không đổi active.
 
 ## Chọn bài
 
-Lọc đúng 3 themes, loại bài user từng làm trong 7 ngày và group đã thấy; ưu tiên bài chưa từng thấy. 80% chọn theme mastery thấp nhất rồi bài có |p-0.65| nhỏ nhất; 20% khám phá chủ đề ít luyện, random seed lưu cùng run/session metadata. Tie theo puzzle_id để tái lập. Chưa model dùng baseline. Kho cạn trả CATALOG_EXHAUSTED, không âm thầm bỏ rule ở test. Assessment dùng đề cố định tương đương, không policy cá nhân hóa.
+Lọc đúng 3 themes, loại bài user từng làm trong 7 ngày và group đã thấy; ưu tiên bài chưa từng thấy. Với nhánh cá nhân hóa (`users.experiment_group='personalized'`), 80% chọn theme mastery thấp nhất rồi bài có |p-0.65| nhỏ nhất; 20% khám phá chủ đề ít luyện, random seed lưu cùng run/session metadata. Tie theo puzzle_id để tái lập. Chưa model dùng baseline. Kho cạn trả CATALOG_EXHAUSTED, không âm thầm bỏ rule ở test. Assessment dùng đề cố định tương đương, không policy cá nhân hóa.
+
+Nhánh đối chứng (`users.experiment_group='fixed'`): người học vẫn luyện trên cùng giao diện và kho bài nhưng nhận bài theo dải độ khó cố định hiệu chuẩn từ Pretest, không áp dụng phân bổ 80/20 hay dịch chuyển độ khó theo tốc độ/gợi ý. Cơ chế này tạo đối chứng công bằng cho thực nghiệm A/B.
 
 Interface TV2–TV3 tại [MODULE_DESIGN](../architecture/MODULE_DESIGN.md); DB/API không thêm ML service. Model version từ recommendation đóng băng cho attempt dù active đổi giữa chừng.

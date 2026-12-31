@@ -6,6 +6,7 @@ export type View =
   | "learner"
   | "assessment"
   | "progress"
+  | "training"
   | "play"
   | "analyzeGame"
   | "boardEditor"
@@ -22,6 +23,7 @@ export const NAV_ITEMS: NavItem[] = [
   { view: "learner", label: "Hồ sơ học viên", icon: "👤" },
   { view: "assessment", label: "Đánh giá Pre/Post", icon: "📝" },
   { view: "progress", label: "Tiến bộ & Chủ đề", icon: "📊" },
+  { view: "training", label: "Luyện giải bài cờ", icon: "♞" },
   { view: "play", label: "Play Chess", icon: "♟️" },
   { view: "analyzeGame", label: "Analyze Game", icon: "📈" },
   { view: "boardEditor", label: "Board Editor", icon: "✏️" },

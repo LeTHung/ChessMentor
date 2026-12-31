@@ -1,3 +1,3 @@
 # Module giao diện ChessMentor bổ sung
 
-TV1 sở hữu learner/, assessment/, training/, progress/ khi triển khai. Dùng navigation/UI nền Chessany; training dùng ChessgroundBoard qua props và store riêng, không nối store.ts của play/analysis. Mỗi module có component, hook, state và test liên quan. Module mới chưa triển khai; nền ở src/screens, components, engines, game giữ nguyên.
+Phân công theo chức năng dọc khớp [MODULE_OWNERSHIP](../../docs/planning/MODULE_OWNERSHIP.md): TV1 sở hữu `learner/`, `assessment/`, `progress/`; TV2 sở hữu `training/`; TV3 sở hữu `admin/` và thành phần hiển thị đề xuất/lý do. Trên `dev`, `training/` của TV2 đã có; các module còn lại tích hợp qua PR vào `dev`. Dùng navigation/UI nền Chessany; `training` dùng `ChessgroundBoard` qua props và store riêng, không nối `store.ts` của play/analysis. Mỗi module có component, hook, state và test liên quan. Nền ở `src/screens`, `components`, `engines`, `game` giữ nguyên.

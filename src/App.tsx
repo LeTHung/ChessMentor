@@ -16,12 +16,14 @@ import { OpeningsScreen } from "./screens/OpeningsScreen";
 import { LearnerScreen } from "./modules/learner/LearnerScreen";
 import { AssessmentScreen } from "./modules/assessment/AssessmentScreen";
 import { ProgressScreen } from "./modules/progress/ProgressScreen";
+import { TrainingScreen } from "./modules/training/TrainingScreen";
 
 // Eyebrow + title shown in the header, per view.
 const HEADERS: Record<string, [string, string]> = {
   learner: ["ChessMentor", "Hồ sơ học viên"],
   assessment: ["ChessMentor", "Đánh giá Pre/Post"],
   progress: ["ChessMentor", "Tiến bộ & Chủ đề"],
+  training: ["ChessMentor", "Luyện giải bài cờ"],
   play: ["Live Game", "Play Chess"],
   analyzeGame: ["Review", "Analyze Game"],
   boardEditor: ["Setup", "Board Editor"],
@@ -110,6 +112,7 @@ export default function App() {
               {view === "learner" && <LearnerScreen />}
               {view === "assessment" && <AssessmentScreen />}
               {view === "progress" && <ProgressScreen />}
+              {view === "training" && <TrainingScreen />}
             </div>
           )}
         </div>

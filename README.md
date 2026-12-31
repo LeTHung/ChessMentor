@@ -2,7 +2,9 @@
 
 **Dùng nguyên nền mã nguồn Chessany local, bổ sung khả năng học từ tương tác người dùng.** Ngày 19/11/2026 đã nhập 150 file được Git quản lý từ `../chessany`, commit `d98556f588706c3596b29e212bb3cfd978dfaa9d`. Giữ UI, bàn cờ, engine, chơi/phân tích, PGN/FEN, archive, openings và Android shell. Không xây lại ứng dụng từ đầu.
 
-**Trạng thái:** mã nền Chessany đã có trong repo; hồ sơ học viên, puzzle training, FastAPI/SQLite, telemetry, ML và retrain của ChessMentor **chưa triển khai**. Chưa có dữ liệu người học hoặc kết quả thực nghiệm. Kiểm tra thực tế ở [VALIDATION](docs/quality/VALIDATION.md).
+**Trạng thái TV2** Đã có màn luyện, API FastAPI/SQLite, gợi ý, sự kiện và công cụ xuất dữ liệu. Bản chạy riêng dùng hồ sơ mẫu. Chưa tích hợp hồ sơ thật, mô hình đề xuất hoặc huấn luyện lại trong nhánh này. Chưa có kết quả thực nghiệm với người học.
+
+Thử chức năng **Luyện giải bài cờ** của TV2 theo [hướng dẫn chạy](src/modules/training/README.md).
 
 ## 1. Chuẩn bị
 

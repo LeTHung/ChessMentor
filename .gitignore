@@ -54,3 +54,5 @@ public/sounds/*
 
 .env.*
 !.env.example
+__pycache__/
+data/private/

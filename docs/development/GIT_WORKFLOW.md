@@ -11,7 +11,7 @@ Luồng bắt buộc: `feat/*`, `fix/*`, `docs/*` → PR vào **dev** → kiểm
 
 ## Bắt đầu một task
 
-Ví dụ task T06 của TV1 (đổi tên nhánh theo task thực tế):
+Ví dụ task T06 của TV2 (đổi tên nhánh theo task thực tế):
 
 ```powershell
 git fetch origin
@@ -32,7 +32,7 @@ Hằng ngày fetch origin và merge origin/dev vào nhánh công việc để nh
 
 Contract change: mở proposal nêu field/enum, consumer, lý do, backward compatibility và migration → TV2 điều phối → TV1/TV3 review → cập nhật contracts/v1.json + fixture + docs đồng PR → mock/client/DB test theo sau. Breaking tăng major/version path, có cửa sổ chuyển; additive optional tăng minor. Không tự đổi shared types để chữa lỗi UI.
 
-File chung: package.json/lockfile và App/nav do TV1 điều phối; schema/migration/API/types do TV2; feature/model manifest do TV3. Trước sửa đăng ký task và thời gian; một người thực hiện phần chung, người khác gửi yêu cầu patch. Zustand store cũ không đụng khi chưa cần, module mới store riêng. Không sửa migration đã merge, thêm migration mới.
+File chung: schema/migration, tầng API/types dùng chung, App/nav và package.json/lockfile do TV2 điều phối (người sở hữu chức năng vẫn viết thay đổi phần mình, TV1 review UI/regression); feature/model manifest do TV3 điều phối. Trước sửa đăng ký task và thời gian; một người thực hiện phần chung, người khác gửi yêu cầu patch. Zustand store cũ không đụng khi chưa cần, module mới store riêng. Không sửa migration đã merge, thêm migration mới.
 
 Conflict: fetch origin và tích hợp origin/dev, đọc hai ý định, trao đổi owner, sửa từng hunk giữ hành vi cả hai, regenerate lock/client từ nguồn chuẩn, chạy check liên quan; không chọn toàn bộ ours/theirs cho tiện. Không hoàn tác code người khác. Tích hợp luồng P1 cuối tuần 1 rồi mỗi phase, không chờ cuối.
 
