@@ -2,95 +2,147 @@ import { useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { ChessgroundBoard } from "../../components/ChessgroundBoard";
 
-interface Attempt {
+interface Ticket {
   id: string;
+  puzzle: { fen: string; rating: number };
+  explanation?: string;
+}
+
+interface Attempt extends Ticket {
   current_fen: string;
   revision: number;
-  started_at: string;
-  status: "timeout" | "active" | "solved_no_hint" | "failed";
-  puzzle: { fen: string; rating: number };
+  status: "timeout" | "active" | "solved_no_hint" | "solved_with_hint" | "abandoned" | "failed";
+  remaining_seconds?: number;
+  hint_count: number;
+  hint_content?: string;
+  consent_at_start: boolean;
+  feedback?: { solution_uci: string[]; theme_labels_vi: string[] };
 }
 
-async function request<T>(path = "", body?: object): Promise<T> {
-  const response = await fetch("/api/demo/training" + path, body && {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+export interface PracticeSource {
+  token: string;
+  sessionId?: string;
+  assessment?: boolean;
+  load: (next: boolean) => Promise<Ticket | null>;
+}
+
+async function request<T>(path: string, token?: string, body?: object): Promise<T> {
+  const response = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: {
+      ...(token ? { "X-Profile-Token": token } : {}),
+      ...(body ? { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() } : {}),
+    },
     body: JSON.stringify(body),
   });
-  if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    throw new Error(typeof error?.detail === "string" ? error.detail : "Không kết nối được API luyện tập.");
-  }
-  return response.json();
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error?.message || data.detail || "Không tải được lượt luyện.");
+  return data;
 }
 
-export function TrainingScreen() {
+/** Bind the board to a session opened by the learner or assessment module. */
+export function sessionSource(token: string, sessionId: string, assessment = false): PracticeSource {
+  const path = "/api/v1/sessions/" + encodeURIComponent(sessionId);
+  type Bundle = { attempt: { id: string }; puzzle: Ticket["puzzle"]; explanation?: string };
+  return {
+    token, sessionId, assessment,
+    async load(next) {
+      const bundle = next
+        ? await request<Bundle>(path + "/recommendations", token, {})
+        : (await request<{ active_attempt: Bundle | null }>(path, token)).active_attempt;
+      return bundle && { id: bundle.attempt.id, puzzle: bundle.puzzle, explanation: bundle.explanation };
+    },
+  };
+}
+
+const demo: PracticeSource = {
+  token: "tv2-local-demo",
+  load: next => request<Ticket | null>("/api/demo/training" + (next ? "/next" : ""), undefined, next ? {} : undefined),
+};
+
+export function TrainingScreen({ source = demo }: { source?: PracticeSource }) {
+  return <Practice key={source.sessionId + ":" + source.token} source={source} />;
+}
+
+function Practice({ source }: { source: PracticeSource }) {
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
   const [promotion, setPromotion] = useState<string | null>(null);
   const [boardVersion, setBoardVersion] = useState(0);
+  const [seconds, setSeconds] = useState(0);
   const pending = useRef(false);
 
-  async function run(action: () => Promise<Attempt | null>) {
+  async function refresh(ticket: Ticket) {
+    const state = await request<Attempt>("/api/v1/attempts/" + ticket.id, source.token);
+    setAttempt({ ...state, puzzle: ticket.puzzle, explanation: ticket.explanation });
+    setSeconds(state.remaining_seconds ?? 0);
+  }
+
+  async function run(action?: string, payload?: object) {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     setError("");
+    setPromotion(null);
     try {
-      setAttempt(await action());
+      if (attempt && action && action !== "next") {
+        await request("/api/v1/attempts/" + attempt.id + "/" + action, source.token,
+          { ...payload, revision: attempt.revision });
+        await refresh(attempt);
+      } else {
+        const ticket = action === "next" ? await source.load(true) : attempt ?? await source.load(false);
+        if (ticket) await refresh(ticket);
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Có lỗi khi gửi yêu cầu.");
+      setError(cause instanceof Error ? cause.message : "Không thể kết nối máy chủ.");
     } finally {
-      setBoardVersion((version) => version + 1);
+      setBoardVersion(v => v + 1);
       setBusy(false);
       pending.current = false;
     }
   }
 
-  useEffect(() => { void run(() => request<Attempt | null>()); }, []);
+  useEffect(() => { void run(); }, []);
 
-  const [seconds, setSeconds] = useState(300);
   useEffect(() => {
     if (attempt?.status !== "active") return;
-    let stopped = false;
-    let timer: number;
-    const tick = async () => {
-      const left = Math.max(0, Math.ceil((Date.parse(attempt.started_at) + 300000 - Date.now()) / 1000));
-      setSeconds(left);
-      if (!left && !pending.current) {
-        try {
-          const latest = await request<Attempt>();
-          if (stopped) return;
-          if (latest.status !== "active" || latest.id !== attempt.id) {
-            setPromotion(null);
-            setAttempt(latest);
-            setError("");
-            return;
-          }
-        } catch {
-          if (stopped) return;
-          setError("Đang kết nối lại để xác nhận kết quả.");
-        }
-      }
-      timer = window.setTimeout(tick, 1000);
+    const deadline = Date.now() + (attempt.remaining_seconds ?? 0) * 1000;
+    const tick = () => setSeconds(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    const timer = window.setInterval(tick, 500);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
     };
-    void tick();
-    return () => { stopped = true; window.clearTimeout(timer); };
   }, [attempt]);
 
-  const color = attempt?.puzzle.fen.split(" ")[1] === "b" ? "black" : "white";
-  async function submit(uci: string) {
-    if (attempt?.status !== "active") return;
-    setPromotion(null);
-    await run(async () => {
-      const result = await request<{ attempt: Attempt }>("/" + attempt.id + "/moves", {
-        uci, revision: attempt.revision,
-      });
-      return result.attempt;
-    });
+  useEffect(() => {
+    if (attempt?.status !== "active" || seconds || busy || error) return;
+    const timer = window.setTimeout(() => void run(), 150);
+    return () => window.clearTimeout(timer);
+  }, [attempt, seconds, busy, error]);
+
+  useEffect(() => {
+    if (!attempt?.consent_at_start || source.assessment || attempt.status !== "active") return;
+    const notify = (event: Event) => {
+      void request("/api/v1/attempts/" + attempt.id + "/events", source.token, {
+        id: crypto.randomUUID(), event_type: event.type, client_at: new Date().toISOString(),
+      }).catch(() => { /* Optional focus events must not block play. */ });
+    };
+    window.addEventListener("focus", notify);
+    window.addEventListener("blur", notify);
+    return () => {
+      window.removeEventListener("focus", notify);
+      window.removeEventListener("blur", notify);
+    };
+  }, [attempt, source]);
+
+  function submit(uci: string) {
+    if (attempt?.status === "active" && seconds) void run("moves", { uci });
   }
 
+  const color = attempt?.puzzle.fen.split(" ")[1] === "b" ? "black" : "white";
   function onMove(from: string, to: string) {
     if (!seconds || !attempt || pending.current || promotion) return;
     const uci = from + to;
@@ -105,15 +157,26 @@ export function TrainingScreen() {
 
   return (
     <section>
-      <p>Phiên luyện thử dùng hồ sơ mẫu và danh sách bài cố định.</p>
+      {source === demo && <p>Luyện thử với hồ sơ mẫu. Kết quả không dùng để huấn luyện.</p>}
       {attempt && (
         <>
           <p>Độ khó {attempt.puzzle.rating} · {color === "white" ? "Trắng" : "Đen"}</p>
           {attempt.status === "active" && <p>Thời gian còn lại: {seconds} giây</p>}
+          {attempt.explanation && !source.assessment && <p>{attempt.explanation}</p>}
           <ChessgroundBoard key={boardVersion} fen={attempt.current_fen} orientation={color}
             movableColor={!busy && seconds > 0 && !promotion && !error && attempt.status === "active" ? color : undefined}
             onMove={onMove} />
-          <p role="status">{attempt.status === "solved_no_hint" ? "Giải đúng. Đã lưu lượt luyện." :
+          {attempt.status === "active" && (
+            <div>
+              {!source.assessment && <button disabled={busy || !seconds || !!attempt.hint_count}
+                onClick={() => void run("hints", { level: 1 })}>Gợi ý ({1 - attempt.hint_count}/1)</button>}
+              <button disabled={busy || !seconds} onClick={() => void run("finish", { reason: "abandoned" })}>Bỏ bài</button>
+              {attempt.hint_content && <p>{attempt.hint_content}</p>}
+            </div>
+          )}
+          {attempt.feedback && <p>{attempt.feedback.theme_labels_vi.join(", ")} · Lời giải: {attempt.feedback.solution_uci.join(" → ")}</p>}
+          <p role="status">{attempt.status === "solved_with_hint" ? "Giải đúng với gợi ý." :
+            attempt.status === "abandoned" ? "Đã bỏ bài." : attempt.status === "solved_no_hint" ? "Giải đúng. Đã lưu lượt luyện." :
             attempt.status === "timeout" ? "Đã hết thời gian. Đã lưu lượt luyện." :
             attempt.status === "failed" ? "Nước đi chưa đúng lời giải. Đã lưu lượt luyện." : "Tìm nước đi tốt nhất."}</p>
         </>
@@ -124,9 +187,9 @@ export function TrainingScreen() {
         ))}
         <button onClick={() => setPromotion(null)}>Hủy</button>
       </div>}
-      {error && <p role="alert">{error} <button onClick={() => void run(() => request<Attempt | null>())}>Tải lại lượt</button></p>}
+      {error && <p role="alert">{error} <button onClick={() => void run()}>Tải lại lượt</button></p>}
       {(!attempt || attempt.status !== "active") && (
-        <button disabled={busy || Boolean(error)} onClick={() => void run(() => request<Attempt>("/next", {}))}>
+        <button disabled={busy || Boolean(error)} onClick={() => void run("next")}>
           {attempt ? "Bài tiếp theo" : "Mở bài đầu tiên"}
         </button>
       )}
