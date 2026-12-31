@@ -121,38 +121,34 @@ class TestTv1Api(unittest.TestCase):
         conn.close()
         self.assertEqual(tables, EXPECTED_17_TABLES)
 
-        # Verify zero path+method overlap between tv1_learners_router and TV2 sessions/attempts routers
+        # Verify tv1_learners_router owns strictly the 6 /learners* routes
+        expected_tv1_routes = {
+            ("POST", "/api/v1/learners"),
+            ("GET", "/api/v1/learners"),
+            ("POST", "/api/v1/learners/{learner_id}/select"),
+            ("DELETE", "/api/v1/learners/{learner_id}"),
+            ("GET", "/api/v1/learners/{learner_id}/profile"),
+            ("GET", "/api/v1/learners/{learner_id}/progress"),
+        }
         tv1_routes = {
             (method, r.path)
             for r in tv1_learners_router.routes
             for method in getattr(r, "methods", set())
         }
-        tv2_known_routes = {
-            ("POST", "/api/v1/sessions"),
-            ("GET", "/api/v1/sessions/{session_id}"),
-            ("POST", "/api/v1/sessions/{session_id}/end"),
-            ("GET", "/api/v1/attempts/{attempt_id}"),
-            ("POST", "/api/v1/attempts/{attempt_id}/moves"),
-            ("POST", "/api/v1/attempts/{attempt_id}/hints"),
-            ("POST", "/api/v1/attempts/{attempt_id}/finish"),
-            ("POST", "/api/v1/attempts/{attempt_id}/events"),
+        self.assertEqual(tv1_routes, expected_tv1_routes)
+
+        # Verify zero path+method overlap between tv1_learners_router and TV2/TV3 routers
+        from app.attempts import router as tv2_attempts_router
+        from app.ml_routes import router as tv3_ml_router
+        from app.sessions import router as tv2_sessions_router
+
+        other_routes = {
+            (method, r.path)
+            for router_obj in (tv2_sessions_router, tv2_attempts_router, tv3_ml_router)
+            for r in router_obj.routes
+            for method in getattr(r, "methods", set())
         }
-        self.assertEqual(tv1_routes & tv2_known_routes, set())
-
-        # Verify direct router object comparison when python-chess is installed
-        try:
-            from app.attempts import router as tv2_attempts_router
-            from app.sessions import router as tv2_sessions_router
-
-            tv2_routes = {
-                (method, r.path)
-                for router_obj in (tv2_sessions_router, tv2_attempts_router)
-                for r in router_obj.routes
-                for method in getattr(r, "methods", set())
-            }
-            self.assertEqual(tv1_routes & tv2_routes, set())
-        except ImportError:
-            pass
+        self.assertEqual(tv1_routes & other_routes, set())
 
     def test_tv2_catalog_and_assessment_sets_seeding(self) -> None:
         tv2_db = Path(self._tmp.name) / "tv2_seeded.sqlite"
@@ -534,6 +530,175 @@ class TestTv1Api(unittest.TestCase):
         prog_post = self.client.get(f"/api/v1/learners/{user_id}/progress", headers=hdr).json()
         self.assertAlmostEqual(prog_post["posttest_score"], round(1 / 12, 4), places=4)
         self.assertEqual(prog_post["attempt_count"], 0)
+
+
+class TestUnifiedMainApp(unittest.TestCase):
+    """Verify the single unified FastAPI app (app.main:app) serves 18/18 v1 routes + 2 admin helpers."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self._prev_db = os.environ.get("CHESSMENTOR_DB")
+        self._prev_dev = os.environ.get("CHESSMENTOR_DEVICE_TOKEN")
+        self.db_path = Path(self._tmp.name) / "unified_main.sqlite"
+        os.environ["CHESSMENTOR_DB"] = str(self.db_path)
+        os.environ["CHESSMENTOR_DEVICE_TOKEN"] = DEFAULT_DEVICE_TOKEN
+
+    def tearDown(self) -> None:
+        if self._prev_db is None:
+            os.environ.pop("CHESSMENTOR_DB", None)
+        else:
+            os.environ["CHESSMENTOR_DB"] = self._prev_db
+        if self._prev_dev is None:
+            os.environ.pop("CHESSMENTOR_DEVICE_TOKEN", None)
+        else:
+            os.environ["CHESSMENTOR_DEVICE_TOKEN"] = self._prev_dev
+        self._tmp.cleanup()
+
+    @staticmethod
+    def _norm_path(path: str) -> str:
+        import re
+
+        return re.sub(r"\{[^}]+\}", "{id}", path)
+
+    def test_18_contract_routes_and_2_admin_helpers_no_duplicates(self) -> None:
+        from fastapi.routing import APIRoute
+        from app.attempts import router as tv2_attempts_router
+        from app.main import app as main_app
+        from app.ml_routes import router as tv3_ml_router
+        from app.sessions import router as tv2_sessions_router
+
+        contract = json.loads((REPO_ROOT / "contracts" / "v1.json").read_text(encoding="utf-8"))
+        base = contract["base_path"]
+        expected_contract = {
+            (r["method"].upper(), self._norm_path(f"{base}{r['path']}"))
+            for r in contract["routes"]
+        }
+        expected_admin_helpers = {
+            ("GET", "/api/admin/overview"),
+            ("POST", "/api/admin/models/{id}/activate"),
+        }
+
+        # Check zero duplicate (method, normalized_path) directly across mounted routers and app routes
+        seen: list[tuple[str, str]] = []
+        for container in (
+            tv1_learners_router.routes,
+            tv2_sessions_router.routes,
+            tv2_attempts_router.routes,
+            tv3_ml_router.routes,
+            main_app.routes,
+        ):
+            for route in container:
+                if not isinstance(route, APIRoute):
+                    continue
+                for method in route.methods or ():
+                    if method in {"HEAD", "OPTIONS"}:
+                        continue
+                    seen.append((method.upper(), self._norm_path(route.path)))
+
+        self.assertEqual(len(seen), len(set(seen)), f"Duplicate routes detected: {seen}")
+
+        # Verify FastAPI 0.139 OpenAPI exposes all 18/18 contract routes + 2 admin helpers
+        openapi_paths = main_app.openapi()["paths"]
+        mounted = {
+            (method.upper(), self._norm_path(path))
+            for path, ops in openapi_paths.items()
+            for method in ops
+            if method.upper() not in {"HEAD", "OPTIONS"}
+        }
+        self.assertEqual(expected_contract - mounted, set())
+        self.assertEqual(expected_admin_helpers - mounted, set())
+
+    def test_unified_end_to_end_flow(self) -> None:
+        from app.main import app as main_app
+
+        with TestClient(main_app) as client:
+            # TV1 ApiError handler returns canonical error envelope (not 500)
+            unauth = client.get("/api/v1/learners")
+            self.assertEqual(unauth.status_code, 401)
+            self.assertEqual(unauth.json()["error"]["code"], "UNAUTHORIZED")
+
+            device_hdr = {"Authorization": f"Bearer {DEFAULT_DEVICE_TOKEN}"}
+            create_res = client.post(
+                "/api/v1/learners",
+                json={"display_name": "Unified Demo", "consent": True},
+                headers={**device_hdr, **_idem()},
+            )
+            self.assertEqual(create_res.status_code, 201)
+            created = create_res.json()
+            user_id = created["user"]["id"]
+            profile_hdr = {"Authorization": f"Bearer {created['profile_token']}"}
+
+            # Counterbalancing skips tv2-local-demo so first real learner gets ('personalized', 'A')
+            conn = sqlite3.connect(self.db_path)
+            pair = conn.execute(
+                "SELECT experiment_group, pretest_form FROM users WHERE id = ?",
+                (user_id,),
+            ).fetchone()
+            conn.close()
+            self.assertEqual(pair, ("personalized", "A"))
+
+            self.assertEqual(client.get("/api/v1/learners", headers=device_hdr).status_code, 200)
+            self.assertEqual(
+                client.get(f"/api/v1/learners/{user_id}/profile", headers=profile_hdr).status_code,
+                200,
+            )
+
+            # Practice flow across TV1 + TV2 + TV3 on one app
+            sess_res = client.post(
+                "/api/v1/sessions",
+                json={"mode": "practice"},
+                headers={**profile_hdr, **_idem()},
+            )
+            self.assertEqual(sess_res.status_code, 201)
+            sid = sess_res.json()["id"]
+
+            rec_res = client.post(
+                f"/api/v1/sessions/{sid}/recommendations",
+                headers={**profile_hdr, **_idem()},
+            )
+            self.assertEqual(rec_res.status_code, 201)
+            attempt = rec_res.json()["attempt"]
+            puzzle = rec_res.json()["puzzle"]
+
+            import chess
+
+            board = chess.Board(puzzle["fen"])
+            move_uci = next(iter(board.legal_moves)).uci()
+            mv_res = client.post(
+                f"/api/v1/attempts/{attempt['id']}/moves",
+                json={"uci": move_uci, "revision": attempt["revision"]},
+                headers={**profile_hdr, **_idem()},
+            )
+            self.assertEqual(mv_res.status_code, 200)
+            self.assertIn("accepted", mv_res.json())
+
+            end_res = client.post(
+                f"/api/v1/sessions/{sid}/end",
+                headers={**profile_hdr, **_idem()},
+            )
+            self.assertEqual(end_res.status_code, 200)
+
+            # Assessment pre flow served by TV3 ml_routes on unified app
+            pre_sess = client.post(
+                "/api/v1/sessions",
+                json={"mode": "assessment_pre"},
+                headers={**profile_hdr, **_idem()},
+            )
+            self.assertEqual(pre_sess.status_code, 201)
+            pre_rec = client.post(
+                f"/api/v1/sessions/{pre_sess.json()['id']}/recommendations",
+                headers={**profile_hdr, **_idem()},
+            )
+            self.assertEqual(pre_rec.status_code, 201)
+            self.assertEqual(pre_rec.json()["recommendation"]["reason"], "assessment")
+
+            # TV1 progress + TV3 active model
+            prog_res = client.get(f"/api/v1/learners/{user_id}/progress", headers=profile_hdr)
+            self.assertEqual(prog_res.status_code, 200)
+            self.assertEqual(prog_res.json()["user_id"], user_id)
+
+            model_res = client.get("/api/v1/models/active", headers=profile_hdr)
+            self.assertEqual(model_res.status_code, 200)
 
 
 if __name__ == "__main__":

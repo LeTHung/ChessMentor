@@ -4,11 +4,13 @@ Aligned with ``contracts/v1.json`` (base path ``/api/v1``), canonical 17-table
 ``backend/app/db/schema.sql``, TV2's ``backend/app/sessions.py``, and
 ``backend/app/attempts.py``.
 
-Routers (clean 3-way split, zero overlap with TV2):
+Routers (clean 4-way split, zero overlap with TV2/TV3):
 - ``tv1_learners_router`` (also exported as ``router`` and ``tv1_core_router``):
-  owns ``/learners*``, ``/learners/{id}/profile``, ``/learners/{id}/progress``,
-  and assessment ``POST /sessions/{id}/recommendations``.
-  Has ZERO path+method overlap with TV2's ``sessions.router`` and ``attempts.router``.
+  owns strictly the 6 ``/learners*`` routes (including ``/learners/{id}/profile``
+  and ``/learners/{id}/progress``). Has ZERO path+method overlap with TV2's
+  ``sessions.router`` / ``attempts.router`` and TV3's ``ml_routes.router``.
+- ``standalone_assessment_rec_router``: owns assessment ``POST /sessions/{id}/recommendations``
+  for standalone TV1 mode/tests when TV3's ``ml_routes.router`` is not mounted.
 - ``standalone_sessions_router``: owns ``/sessions`` and ``/sessions/{id}*``
   for standalone TV1 mode/tests when TV2's ``sessions.router`` is not mounted.
 - ``standalone_attempt_router``: owns ``/attempts/*`` for standalone TV1 mode/tests
@@ -59,6 +61,9 @@ BLOCK_2X2: tuple[tuple[str, str], ...] = (
 )
 
 tv1_learners_router = APIRouter(prefix="/api/v1", tags=["tv1-learners-progress"])
+standalone_assessment_rec_router = APIRouter(
+    prefix="/api/v1", tags=["tv1-standalone-assessment-rec"]
+)
 standalone_sessions_router = APIRouter(prefix="/api/v1", tags=["tv1-standalone-sessions"])
 standalone_attempt_router = APIRouter(prefix="/api/v1", tags=["tv1-standalone-attempts"])
 
@@ -618,7 +623,7 @@ def create_learner(
             return replay
 
         # Balanced 2x2 counterbalancing across (experiment_group, pretest_form)
-        cnt_row = db.execute("SELECT COUNT(*) AS c FROM users").fetchone()
+        cnt_row = db.execute("SELECT COUNT(*) AS c FROM users WHERE id != 'tv2-local-demo'").fetchone()
         experiment_group, pretest_form = BLOCK_2X2[int(cnt_row["c"]) % len(BLOCK_2X2)]
 
         user_id = str(uuid4())
@@ -838,7 +843,7 @@ def get_learner_progress(
         }
 
 
-@tv1_learners_router.post("/sessions/{session_id}/recommendations", status_code=201)
+@standalone_assessment_rec_router.post("/sessions/{session_id}/recommendations", status_code=201)
 def create_recommendation(
     session_id: str,
     request: Request,

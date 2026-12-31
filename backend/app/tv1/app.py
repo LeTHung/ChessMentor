@@ -14,6 +14,7 @@ from .db import init_db
 from .routes import (
     ApiError,
     error_response,
+    standalone_assessment_rec_router,
     standalone_attempt_router,
     standalone_sessions_router,
     tv1_learners_router,
@@ -80,6 +81,7 @@ def create_app() -> FastAPI:
         )
 
     app.include_router(tv1_learners_router)
+    app.include_router(standalone_assessment_rec_router)
     app.include_router(standalone_sessions_router)
     app.include_router(standalone_attempt_router)
     return app
