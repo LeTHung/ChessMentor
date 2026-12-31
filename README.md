@@ -4,6 +4,8 @@
 
 **Trạng thái:** mã nền Chessany đã có trong repo; hồ sơ học viên, puzzle training, FastAPI/SQLite, telemetry, ML và retrain của ChessMentor **chưa triển khai**. Chưa có dữ liệu người học hoặc kết quả thực nghiệm. Kiểm tra thực tế ở [VALIDATION](docs/quality/VALIDATION.md).
 
+Thử chức năng **Luyện giải bài cờ** của tuần 1 theo [hướng dẫn chạy](src/modules/training/README.md).
+
 ## 1. Chuẩn bị
 
 - Node.js 22 theo `.nvmrc`, kèm npm. Máy kiểm trước đó dùng Node 24.18.0/npm 12.0.1 và build thành công; chưa kiểm riêng Node 22.
