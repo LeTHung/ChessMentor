@@ -6,7 +6,26 @@ import { useNav } from "../../nav";
 import { useStore } from "../../store";
 import { Tv1ApiError, tv1Api } from "../learner/api";
 import { useLearnerStore } from "../learner/store";
-import { THEME_LABELS, type Attempt, type PuzzlePublic, type SessionDetailResponse } from "../learner/types";
+import {
+  THEME_LABELS,
+  type ActiveAttemptBundle,
+  type Attempt,
+  type PuzzlePublic,
+  type SessionDetailResponse,
+} from "../learner/types";
+
+function extractActiveBundle(detail: SessionDetailResponse): { attempt: Attempt; puzzle: PuzzlePublic } | null {
+  const raw = detail.active_attempt;
+  if (!raw) return null;
+  if ("attempt" in raw && "puzzle" in raw) {
+    const bundle = raw as ActiveAttemptBundle;
+    return { attempt: bundle.attempt, puzzle: bundle.puzzle };
+  }
+  if (detail.active_puzzle) {
+    return { attempt: raw as Attempt, puzzle: detail.active_puzzle };
+  }
+  return null;
+}
 import "../tv1.css";
 
 const SESSION_KEY_PREFIX = "chessmentor.tv1.activeSession.";
@@ -77,16 +96,19 @@ export function AssessmentScreen() {
           setCompletedAll(true);
           if (storageKey) sessionStorage.removeItem(storageKey);
           await refreshProfileAndScores();
-        } else if (detail.active_attempt && detail.active_puzzle) {
-          setAttempt(detail.active_attempt);
-          setPuzzle(detail.active_puzzle);
-          setTerminalThemes(null);
-          setCompletedAll(false);
-          setStatusMsg("Đã khôi phục câu hỏi đang làm dở theo đồng hồ máy chủ.");
         } else {
-          setAttempt(null);
-          setPuzzle(null);
-          setCompletedAll(detail.completed_count >= 12);
+          const recovered = extractActiveBundle(detail);
+          if (recovered) {
+            setAttempt(recovered.attempt);
+            setPuzzle(recovered.puzzle);
+            setTerminalThemes(null);
+            setCompletedAll(false);
+            setStatusMsg("Đã khôi phục câu hỏi đang làm dở theo đồng hồ máy chủ.");
+          } else {
+            setAttempt(null);
+            setPuzzle(null);
+            setCompletedAll(detail.completed_count >= 12);
+          }
         }
         setBoardVersion((v) => v + 1);
       } catch (err) {

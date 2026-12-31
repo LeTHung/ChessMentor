@@ -1,14 +1,18 @@
 """FastAPI routes for TV1: Learner profiles, consent, A/B assessments, and progress.
 
 Aligned with ``contracts/v1.json`` (base path ``/api/v1``), canonical 17-table
-``backend/app/db/schema.sql``, and TV2's ``backend/app/attempts.py``.
+``backend/app/db/schema.sql``, TV2's ``backend/app/sessions.py``, and
+``backend/app/attempts.py``.
 
-Routers:
-- ``tv1_core_router`` (also exported as ``router``): owns ``/learners*``,
-  ``/learners/{id}/progress``, ``/sessions*``, and assessment recommendations.
-  Zero path+method overlap with TV2's ``attempts.router``.
-- ``standalone_attempt_router``: owns ``/attempts/*`` for standalone TV1 execution
-  and tests when TV2's ``attempts.router`` is not mounted.
+Routers (clean 3-way split, zero overlap with TV2):
+- ``tv1_learners_router`` (also exported as ``router`` and ``tv1_core_router``):
+  owns ``/learners*``, ``/learners/{id}/profile``, ``/learners/{id}/progress``,
+  and assessment ``POST /sessions/{id}/recommendations``.
+  Has ZERO path+method overlap with TV2's ``sessions.router`` and ``attempts.router``.
+- ``standalone_sessions_router``: owns ``/sessions`` and ``/sessions/{id}*``
+  for standalone TV1 mode/tests when TV2's ``sessions.router`` is not mounted.
+- ``standalone_attempt_router``: owns ``/attempts/*`` for standalone TV1 mode/tests
+  when TV2's ``attempts.router`` is not mounted.
 """
 
 from __future__ import annotations
@@ -54,9 +58,13 @@ BLOCK_2X2: tuple[tuple[str, str], ...] = (
     ("fixed", "A"),
 )
 
-tv1_core_router = APIRouter(prefix="/api/v1", tags=["tv1-core"])
+tv1_learners_router = APIRouter(prefix="/api/v1", tags=["tv1-learners-progress"])
+standalone_sessions_router = APIRouter(prefix="/api/v1", tags=["tv1-standalone-sessions"])
 standalone_attempt_router = APIRouter(prefix="/api/v1", tags=["tv1-standalone-attempts"])
-router = tv1_core_router
+
+# Backward-compatible aliases for host integration
+tv1_core_router = tv1_learners_router
+router = tv1_learners_router
 
 
 class ApiError(Exception):
@@ -161,6 +169,14 @@ def _extract_bearer(authorization: str | None) -> str:
     return token
 
 
+def _extract_device_token(
+    authorization: str | None, x_device_token: str | None
+) -> str:
+    if x_device_token and x_device_token.strip():
+        return x_device_token.strip()
+    return _extract_bearer(authorization)
+
+
 def _extract_profile_token(
     authorization: str | None, x_profile_token: str | None
 ) -> str:
@@ -169,8 +185,12 @@ def _extract_profile_token(
     return _extract_bearer(authorization)
 
 
-def _auth_device(db: sqlite3.Connection, authorization: str | None) -> str:
-    token = _extract_bearer(authorization)
+def _auth_device(
+    db: sqlite3.Connection,
+    authorization: str | None,
+    x_device_token: str | None = None,
+) -> str:
+    token = _extract_device_token(authorization, x_device_token)
     row = db.execute(
         "SELECT id FROM devices WHERE token_hash = ?", (sha256_hex(token),)
     ).fetchone()
@@ -278,6 +298,7 @@ def _store_idempotency(
 
 
 def _serialize_user(row: sqlite3.Row) -> dict[str, Any]:
+    """Public User projection (single-blind: omits experiment_group and pretest_form)."""
     return {
         "id": row["id"],
         "display_name": row["display_name"],
@@ -576,20 +597,21 @@ def _compute_assessment_score(
     return round(float(solved["c"]) / float(ASSESSMENT_TOTAL), 4)
 
 
-# ==================== TV1 Core Routes (UC01 / UC02 / UC07 / UC08 / UC09) ====================
+# ==================== TV1 Learners & Progress Router (Zero overlap with TV2) ====================
 
 
-@tv1_core_router.post("/learners", status_code=201)
+@tv1_learners_router.post("/learners", status_code=201)
 def create_learner(
     payload: CreateLearnerRequest,
     request: Request,
     authorization: str | None = Header(default=None),
+    x_device_token: str | None = Header(default=None),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
     key = _require_idempotency_key(idempotency_key)
     req_hash = _request_hash(payload.model_dump())
     with transaction() as db:
-        device_id = _auth_device(db, authorization)
+        device_id = _auth_device(db, authorization, x_device_token)
         principal = f"device:{device_id}"
         replay = _lookup_idempotency(db, principal, "POST", request.url.path, key, req_hash)
         if replay is not None:
@@ -640,10 +662,13 @@ def create_learner(
         return JSONResponse(status_code=201, content=body)
 
 
-@tv1_core_router.get("/learners")
-def list_learners(authorization: str | None = Header(default=None)):
+@tv1_learners_router.get("/learners")
+def list_learners(
+    authorization: str | None = Header(default=None),
+    x_device_token: str | None = Header(default=None),
+):
     with transaction() as db:
-        device_id = _auth_device(db, authorization)
+        device_id = _auth_device(db, authorization, x_device_token)
         rows = db.execute(
             "SELECT * FROM users WHERE device_id = ? ORDER BY created_at DESC",
             (device_id,),
@@ -651,13 +676,14 @@ def list_learners(authorization: str | None = Header(default=None)):
         return [_serialize_user(r) for r in rows]
 
 
-@tv1_core_router.post("/learners/{learner_id}/select")
+@tv1_learners_router.post("/learners/{learner_id}/select")
 def select_learner(
     learner_id: str,
     authorization: str | None = Header(default=None),
+    x_device_token: str | None = Header(default=None),
 ):
     with transaction() as db:
-        device_id = _auth_device(db, authorization)
+        device_id = _auth_device(db, authorization, x_device_token)
         user_row = db.execute("SELECT * FROM users WHERE id = ?", (learner_id,)).fetchone()
         if user_row is None:
             raise ApiError(404, "NOT_FOUND", "Không tìm thấy hồ sơ người học.")
@@ -678,7 +704,7 @@ def select_learner(
         }
 
 
-@tv1_core_router.delete("/learners/{learner_id}", status_code=204)
+@tv1_learners_router.delete("/learners/{learner_id}", status_code=204)
 def delete_learner(
     learner_id: str,
     request: Request,
@@ -713,7 +739,7 @@ def delete_learner(
         return Response(status_code=204)
 
 
-@tv1_core_router.get("/learners/{learner_id}/profile")
+@tv1_learners_router.get("/learners/{learner_id}/profile")
 def get_learner_profile(
     learner_id: str,
     authorization: str | None = Header(default=None),
@@ -731,7 +757,7 @@ def get_learner_profile(
         return _serialize_profile(profile_row)
 
 
-@tv1_core_router.get("/learners/{learner_id}/progress")
+@tv1_learners_router.get("/learners/{learner_id}/progress")
 def get_learner_progress(
     learner_id: str,
     from_at: str | None = Query(default=None),
@@ -759,7 +785,6 @@ def get_learner_progress(
         from_iso = from_dt.isoformat(timespec="milliseconds").replace("+00:00", "Z")
         to_iso = to_dt.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
-        # Practice metrics strictly from mode='practice' AND source='real' terminal attempts
         practice_rows = db.execute(
             """
             SELECT a.label, a.duration_ms, a.hint_count
@@ -813,135 +838,7 @@ def get_learner_progress(
         }
 
 
-@tv1_core_router.post("/sessions", status_code=201)
-def create_session(
-    payload: CreateSessionRequest,
-    request: Request,
-    authorization: str | None = Header(default=None),
-    x_profile_token: str | None = Header(default=None),
-    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
-):
-    key = _require_idempotency_key(idempotency_key)
-    req_hash = _request_hash(payload.model_dump())
-    with transaction() as db:
-        user_row = _auth_profile(db, authorization, x_profile_token)
-        principal = f"user:{user_row['id']}"
-        replay = _lookup_idempotency(db, principal, "POST", request.url.path, key, req_hash)
-        if replay is not None:
-            return replay
-
-        session_id = str(uuid4())
-        now_iso = utc_now()
-        db.execute(
-            """
-            INSERT INTO training_sessions(id, user_id, mode, status, started_at, ended_at)
-            VALUES (?, ?, ?, 'active', ?, NULL)
-            """,
-            (session_id, user_row["id"], payload.mode, now_iso),
-        )
-        session_row = db.execute("SELECT * FROM training_sessions WHERE id = ?", (session_id,)).fetchone()
-        body = _serialize_session(session_row)
-        _store_idempotency(db, principal, "POST", request.url.path, key, req_hash, 201, body)
-        return JSONResponse(status_code=201, content=body)
-
-
-@tv1_core_router.get("/sessions/{session_id}")
-def get_session(
-    session_id: str,
-    authorization: str | None = Header(default=None),
-    x_profile_token: str | None = Header(default=None),
-):
-    with transaction() as db:
-        user_row = _auth_profile(db, authorization, x_profile_token)
-        session_row = db.execute(
-            "SELECT * FROM training_sessions WHERE id = ?", (session_id,)
-        ).fetchone()
-        if session_row is None:
-            raise ApiError(404, "NOT_FOUND", "Không tìm thấy phiên làm bài.")
-        if session_row["user_id"] != user_row["id"]:
-            raise ApiError(403, "FORBIDDEN", "Không có quyền truy cập phiên này.")
-
-        active_row = db.execute(
-            "SELECT * FROM attempts WHERE session_id = ? AND status = 'active'",
-            (session_id,),
-        ).fetchone()
-        active_puzzle: dict[str, Any] | None = None
-        if active_row is not None:
-            active_row = _enforce_deadline(db, active_row, user_row["id"])
-            if active_row["status"] == "active":
-                p_row = db.execute(
-                    "SELECT * FROM puzzles WHERE id = ?", (active_row["puzzle_id"],)
-                ).fetchone()
-                if p_row is not None:
-                    active_puzzle = _serialize_puzzle_public(db, p_row, hide_themes=True)
-            else:
-                active_row = None
-
-        completed_row = db.execute(
-            "SELECT COUNT(*) AS c FROM attempts WHERE session_id = ? AND status != 'active'",
-            (session_id,),
-        ).fetchone()
-        form_code = _form_for_session(user_row, session_row["mode"])
-
-        return {
-            **_serialize_session(session_row),
-            "active_attempt": _serialize_attempt(active_row) if active_row is not None else None,
-            "active_puzzle": active_puzzle,
-            "completed_count": int(completed_row["c"]),
-            "total_count": ASSESSMENT_TOTAL if form_code else None,
-            "form_code": form_code,
-            "theme_breakdown": _session_theme_breakdown(db, session_id) if form_code else None,
-        }
-
-
-@tv1_core_router.post("/sessions/{session_id}/end")
-def end_session(
-    session_id: str,
-    request: Request,
-    authorization: str | None = Header(default=None),
-    x_profile_token: str | None = Header(default=None),
-    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
-):
-    key = _require_idempotency_key(idempotency_key)
-    req_hash = _request_hash({})
-    with transaction() as db:
-        user_row = _auth_profile(db, authorization, x_profile_token)
-        principal = f"user:{user_row['id']}"
-        replay = _lookup_idempotency(db, principal, "POST", request.url.path, key, req_hash)
-        if replay is not None:
-            return replay
-
-        session_row = db.execute(
-            "SELECT * FROM training_sessions WHERE id = ?", (session_id,)
-        ).fetchone()
-        if session_row is None:
-            raise ApiError(404, "NOT_FOUND", "Không tìm thấy phiên làm bài.")
-        if session_row["user_id"] != user_row["id"]:
-            raise ApiError(403, "FORBIDDEN", "Không có quyền kết thúc phiên này.")
-
-        active_row = db.execute(
-            "SELECT * FROM attempts WHERE session_id = ? AND status = 'active'",
-            (session_id,),
-        ).fetchone()
-        if active_row is not None:
-            _finalize_attempt(db, active_row, user_row["id"], "abandoned")
-
-        if session_row["status"] != "completed":
-            now_iso = utc_now()
-            db.execute(
-                "UPDATE training_sessions SET status = 'completed', ended_at = ? WHERE id = ?",
-                (now_iso, session_id),
-            )
-            session_row = db.execute(
-                "SELECT * FROM training_sessions WHERE id = ?", (session_id,)
-            ).fetchone()
-
-        body = _serialize_session(session_row)
-        _store_idempotency(db, principal, "POST", request.url.path, key, req_hash, 200, body)
-        return JSONResponse(status_code=200, content=body)
-
-
-@tv1_core_router.post("/sessions/{session_id}/recommendations", status_code=201)
+@tv1_learners_router.post("/sessions/{session_id}/recommendations", status_code=201)
 def create_recommendation(
     session_id: str,
     request: Request,
@@ -999,7 +896,7 @@ def create_recommendation(
             raise ApiError(
                 409,
                 "CATALOG_EXHAUSTED",
-                "Chức năng giao bài luyện tập thích nghi thuộc phân hệ TV2/TV3.",
+                "Chức năng giao bài luyện tập thích nghi thuộc phân hệ TV3.",
             )
 
         if next_puzzle is None:
@@ -1060,7 +957,153 @@ def create_recommendation(
         return JSONResponse(status_code=201, content=body)
 
 
-# ==================== Standalone Attempt Routes (for TV1 standalone mode/tests) ====================
+# ==================== Standalone Sessions Router (mounted only by tv1/app.py) ====================
+
+
+@standalone_sessions_router.post("/sessions", status_code=201)
+def create_session(
+    payload: CreateSessionRequest,
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_profile_token: str | None = Header(default=None),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    key = _require_idempotency_key(idempotency_key)
+    req_hash = _request_hash(payload.model_dump())
+    with transaction() as db:
+        user_row = _auth_profile(db, authorization, x_profile_token)
+        principal = f"user:{user_row['id']}"
+        replay = _lookup_idempotency(db, principal, "POST", request.url.path, key, req_hash)
+        if replay is not None:
+            return replay
+
+        session_id = str(uuid4())
+        now_iso = utc_now()
+        db.execute(
+            """
+            INSERT INTO training_sessions(id, user_id, mode, status, started_at, ended_at)
+            VALUES (?, ?, ?, 'active', ?, NULL)
+            """,
+            (session_id, user_row["id"], payload.mode, now_iso),
+        )
+        session_row = db.execute("SELECT * FROM training_sessions WHERE id = ?", (session_id,)).fetchone()
+        body = _serialize_session(session_row)
+        _store_idempotency(db, principal, "POST", request.url.path, key, req_hash, 201, body)
+        return JSONResponse(status_code=201, content=body)
+
+
+@standalone_sessions_router.get("/sessions/{session_id}")
+def get_session(
+    session_id: str,
+    authorization: str | None = Header(default=None),
+    x_profile_token: str | None = Header(default=None),
+):
+    """Returns TV2-compatible session payload with active_attempt bundle."""
+    with transaction() as db:
+        user_row = _auth_profile(db, authorization, x_profile_token)
+        session_row = db.execute(
+            "SELECT * FROM training_sessions WHERE id = ?", (session_id,)
+        ).fetchone()
+        if session_row is None:
+            raise ApiError(404, "NOT_FOUND", "Không tìm thấy phiên làm bài.")
+        if session_row["user_id"] != user_row["id"]:
+            raise ApiError(403, "FORBIDDEN", "Không có quyền truy cập phiên này.")
+
+        active_row = db.execute(
+            "SELECT * FROM attempts WHERE session_id = ? AND status = 'active'",
+            (session_id,),
+        ).fetchone()
+        active_bundle: dict[str, Any] | None = None
+        if active_row is not None:
+            active_row = _enforce_deadline(db, active_row, user_row["id"])
+            if active_row["status"] == "active":
+                p_row = db.execute(
+                    "SELECT * FROM puzzles WHERE id = ?", (active_row["puzzle_id"],)
+                ).fetchone()
+                rec_row = db.execute(
+                    "SELECT * FROM recommendations WHERE id = ?",
+                    (active_row["recommendation_id"],),
+                ).fetchone()
+                elapsed_ms = (
+                    datetime.now(timezone.utc) - parse_utc(active_row["started_at"])
+                ).total_seconds() * 1000
+                remaining = max(0, (DEADLINE_MS - int(elapsed_ms)) // 1000)
+                if p_row is not None:
+                    attempt_pub = _serialize_attempt(active_row)
+                    attempt_pub["remaining_seconds"] = remaining
+                    active_bundle = {
+                        "attempt": attempt_pub,
+                        "puzzle": _serialize_puzzle_public(db, p_row, hide_themes=True),
+                        "recommendation": _serialize_recommendation_public(rec_row) if rec_row else None,
+                        "remaining_seconds": remaining,
+                    }
+
+        completed_row = db.execute(
+            "SELECT COUNT(*) AS c FROM attempts WHERE session_id = ? AND status != 'active'",
+            (session_id,),
+        ).fetchone()
+        form_code = _form_for_session(user_row, session_row["mode"])
+        sess_pub = _serialize_session(session_row)
+
+        return {
+            **sess_pub,
+            "session": sess_pub,
+            "active_attempt": active_bundle,
+            "completed_count": int(completed_row["c"]),
+            "total_count": ASSESSMENT_TOTAL if form_code else None,
+            "form_code": form_code,
+            "theme_breakdown": _session_theme_breakdown(db, session_id) if form_code else None,
+        }
+
+
+@standalone_sessions_router.post("/sessions/{session_id}/end")
+def end_session(
+    session_id: str,
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_profile_token: str | None = Header(default=None),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    key = _require_idempotency_key(idempotency_key)
+    req_hash = _request_hash({})
+    with transaction() as db:
+        user_row = _auth_profile(db, authorization, x_profile_token)
+        principal = f"user:{user_row['id']}"
+        replay = _lookup_idempotency(db, principal, "POST", request.url.path, key, req_hash)
+        if replay is not None:
+            return replay
+
+        session_row = db.execute(
+            "SELECT * FROM training_sessions WHERE id = ?", (session_id,)
+        ).fetchone()
+        if session_row is None:
+            raise ApiError(404, "NOT_FOUND", "Không tìm thấy phiên làm bài.")
+        if session_row["user_id"] != user_row["id"]:
+            raise ApiError(403, "FORBIDDEN", "Không có quyền kết thúc phiên này.")
+
+        active_row = db.execute(
+            "SELECT * FROM attempts WHERE session_id = ? AND status = 'active'",
+            (session_id,),
+        ).fetchone()
+        if active_row is not None:
+            _finalize_attempt(db, active_row, user_row["id"], "abandoned")
+
+        if session_row["status"] != "completed":
+            now_iso = utc_now()
+            db.execute(
+                "UPDATE training_sessions SET status = 'completed', ended_at = ? WHERE id = ?",
+                (now_iso, session_id),
+            )
+            session_row = db.execute(
+                "SELECT * FROM training_sessions WHERE id = ?", (session_id,)
+            ).fetchone()
+
+        body = _serialize_session(session_row)
+        _store_idempotency(db, principal, "POST", request.url.path, key, req_hash, 200, body)
+        return JSONResponse(status_code=200, content=body)
+
+
+# ==================== Standalone Attempt Routes (mounted only by tv1/app.py) ====================
 
 
 def _get_owned_attempt(

@@ -21,7 +21,7 @@ from app.tv1.app import create_app
 from app.tv1.bootstrap_device import register_device_token
 from app.tv1.chess_rules import is_checkmate, is_valid_fen, position_group, validate_and_apply_uci
 from app.tv1.db import DEFAULT_ASSESSMENT_PATH, DEFAULT_DEVICE_TOKEN, init_db, sha256_hex
-from app.tv1.routes import tv1_core_router
+from app.tv1.routes import tv1_learners_router
 
 EXPECTED_17_TABLES = {
     "devices",
@@ -121,24 +121,54 @@ class TestTv1Api(unittest.TestCase):
         conn.close()
         self.assertEqual(tables, EXPECTED_17_TABLES)
 
-        # Verify zero path+method overlap between tv1_core_router and TV2 attempts.router
-        # (Import attempts only if python-chess is installed; otherwise verify /attempts not on tv1_core_router)
-        core_routes = {
+        # Verify zero path+method overlap between tv1_learners_router and TV2 sessions/attempts routers
+        tv1_routes = {
             (method, r.path)
-            for r in tv1_core_router.routes
+            for r in tv1_learners_router.routes
             for method in getattr(r, "methods", set())
         }
+        tv2_known_routes = {
+            ("POST", "/api/v1/sessions"),
+            ("GET", "/api/v1/sessions/{session_id}"),
+            ("POST", "/api/v1/sessions/{session_id}/end"),
+            ("GET", "/api/v1/attempts/{attempt_id}"),
+            ("POST", "/api/v1/attempts/{attempt_id}/moves"),
+            ("POST", "/api/v1/attempts/{attempt_id}/hints"),
+            ("POST", "/api/v1/attempts/{attempt_id}/finish"),
+            ("POST", "/api/v1/attempts/{attempt_id}/events"),
+        }
+        self.assertEqual(tv1_routes & tv2_known_routes, set())
+
+        # Verify direct router object comparison when python-chess is installed
         try:
             from app.attempts import router as tv2_attempts_router
+            from app.sessions import router as tv2_sessions_router
 
             tv2_routes = {
                 (method, r.path)
-                for r in tv2_attempts_router.routes
+                for router_obj in (tv2_sessions_router, tv2_attempts_router)
+                for r in router_obj.routes
                 for method in getattr(r, "methods", set())
             }
-            self.assertEqual(core_routes & tv2_routes, set())
+            self.assertEqual(tv1_routes & tv2_routes, set())
         except ImportError:
-            self.assertFalse(any("/attempts/" in path for _, path in core_routes))
+            pass
+
+    def test_tv2_catalog_and_assessment_sets_seeding(self) -> None:
+        tv2_db = Path(self._tmp.name) / "tv2_seeded.sqlite"
+        init_db(tv2_db)  # Uses TV2 puzzles.json + assessment_sets.json
+        conn = sqlite3.connect(tv2_db)
+        puzzle_cnt = conn.execute("SELECT COUNT(*) FROM puzzles").fetchone()[0]
+        set_a_cnt = conn.execute(
+            "SELECT COUNT(*) FROM assessment_sets WHERE form_code = 'A'"
+        ).fetchone()[0]
+        set_b_cnt = conn.execute(
+            "SELECT COUNT(*) FROM assessment_sets WHERE form_code = 'B'"
+        ).fetchone()[0]
+        conn.close()
+        self.assertGreaterEqual(puzzle_cnt, 3000)
+        self.assertEqual(set_a_cnt, 12)
+        self.assertEqual(set_b_cnt, 12)
 
     def test_balanced_2x2_bootstrap_and_x_profile_token(self) -> None:
         # Bootstrap a custom device token and verify hashed storage & API auth
@@ -155,9 +185,21 @@ class TestTv1Api(unittest.TestCase):
             self.client.get("/api/v1/learners", headers={"Authorization": f"Bearer {custom_tok}"}).status_code,
             200,
         )
+        # X-Device-Token header matches src/shared/api/client.ts
+        self.assertEqual(
+            self.client.get("/api/v1/learners", headers={"X-Device-Token": custom_tok}).status_code,
+            200,
+        )
 
         # Create 4 learners -> balanced 2x2 block of (experiment_group, pretest_form)
         created = [self._create_learner(f"HV_{i}", consent=(i != 1)).json() for i in range(4)]
+        # Single-blind A/B: public User payload MUST omit experiment_group & pretest_form
+        for item in created:
+            self.assertNotIn("experiment_group", item["user"])
+            self.assertNotIn("pretest_form", item["user"])
+        for u in self.client.get("/api/v1/learners", headers={"X-Device-Token": custom_tok}).json():
+            self.assertNotIn("experiment_group", u)
+            self.assertNotIn("pretest_form", u)
         conn = sqlite3.connect(self.db_path)
         pairs = set(
             conn.execute("SELECT experiment_group, pretest_form FROM users").fetchall()
@@ -398,8 +440,9 @@ class TestTv1Api(unittest.TestCase):
                 self.assertEqual(ill.json()["error"]["code"], "ILLEGAL_MOVE")
 
                 recov = self.client.get(f"/api/v1/sessions/{pre_sid}", headers=hdr).json()
-                self.assertEqual(recov["active_attempt"]["id"], attempt["id"])
-                self.assertEqual(recov["active_puzzle"]["themes"], [])
+                self.assertEqual(recov["active_attempt"]["attempt"]["id"], attempt["id"])
+                self.assertEqual(recov["active_attempt"]["puzzle"]["themes"], [])
+                self.assertIn("remaining_seconds", recov["active_attempt"])
 
             sol = self.puzzle_map[puzzle["id"]]["solution_uci"]
             if idx == 1:

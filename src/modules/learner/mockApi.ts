@@ -309,10 +309,21 @@ export function mockGetSession(sessionId: string, token: string | null): Session
   const stillActive = active && active.status === "active" ? active : null;
   const completedCount = db.attempts.filter((a) => a.session_id === sessionId && a.status !== "active").length;
   const form_code = formForSession(user, session.mode);
+  const activeBundle =
+    stillActive && activePuzzle
+      ? {
+          attempt: stillActive,
+          puzzle: activePuzzle,
+          recommendation: db.recommendations.find((r) => r.id === stillActive.recommendation_id) ?? null,
+          remaining_seconds: Math.max(
+            0,
+            Math.ceil((Date.parse(stillActive.started_at) + DEADLINE_MS - Date.now()) / 1000),
+          ),
+        }
+      : null;
   return {
     ...session,
-    active_attempt: stillActive,
-    active_puzzle: activePuzzle,
+    active_attempt: activeBundle,
     completed_count: completedCount,
     total_count: form_code ? ASSESSMENT_TOTAL : null,
     form_code,

@@ -1,4 +1,4 @@
-"""SQLite storage layer for TV1 aligned with canonical 17-table schema.sql."""
+"""SQLite storage layer for TV1 aligned with TV2's storage.py and canonical 17-table schema.sql."""
 
 from __future__ import annotations
 
@@ -13,7 +13,10 @@ from typing import Iterator
 from uuid import uuid4
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SCHEMA_PATH = Path(__file__).resolve().parents[1] / "db" / "schema.sql"
+APP_DIR = Path(__file__).resolve().parents[1]
+SCHEMA_PATH = APP_DIR / "db" / "schema.sql"
+TV2_PUZZLES_PATH = APP_DIR / "puzzles.json"
+TV2_ASSESSMENT_SETS_PATH = APP_DIR / "assessment_sets.json"
 DEFAULT_DB_PATH = REPO_ROOT / "data" / "private" / "training-v1.sqlite"
 DEFAULT_ASSESSMENT_PATH = REPO_ROOT / "data" / "manifests" / "assessment_sets_v1.json"
 DEFAULT_DEVICE_TOKEN = "chessmentor-local-device"
@@ -82,14 +85,66 @@ def transaction(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def init_db(db_path: Path | None = None, assessment_path: Path | None = None) -> None:
-    """Apply canonical 17-table schema.sql, ensure local device hash, and seed A/B sets."""
+def _seed_local_manifest(conn: sqlite3.Connection, manifest: Path) -> None:
+    items = json.loads(manifest.read_text(encoding="utf-8"))
+    for item in items:
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO puzzles(
+                id, dataset_version, fen, solution_uci, rating, position_group, source_url
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                item["id"],
+                item["dataset_version"],
+                item["fen"],
+                json.dumps(item["solution_uci"]),
+                int(item["rating"]),
+                item["position_group"],
+                item["source_url"],
+            ),
+        )
+        for theme in item["themes"]:
+            conn.execute(
+                "INSERT OR IGNORE INTO puzzle_themes(puzzle_id, theme) VALUES (?, ?)",
+                (item["id"], theme),
+            )
+        form_code = item["form_code"]
+        pos_order = int(item["position_order"])
+        primary_theme = item["themes"][0]
+        set_id = f"set:{form_code}:{pos_order:02d}"
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO assessment_sets(
+                id, form_code, position_order, primary_theme, puzzle_id
+            ) VALUES (?, ?, ?, ?, ?)
+            """,
+            (set_id, form_code, pos_order, primary_theme, item["id"]),
+        )
+
+
+def init_db(
+    db_path: Path | None = None,
+    assessment_path: Path | None = None,
+    *,
+    seed_tv2_catalog: bool = True,
+) -> None:
+    """Apply canonical 17-table schema.sql, seed TV2 catalog + A/B sets, and ensure device hash."""
     path = db_path or get_db_path()
-    manifest = assessment_path or get_assessment_path()
+    explicit_manifest = assessment_path is not None
+    used_tv2_seed = False
+
+    if not explicit_manifest and seed_tv2_catalog and TV2_PUZZLES_PATH.exists() and TV2_ASSESSMENT_SETS_PATH.exists():
+        from .. import storage as tv2_storage
+
+        tv2_storage.init_db(db_path=path, seed_catalog=True)
+        used_tv2_seed = True
+
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
     conn = connect(path)
     try:
-        conn.executescript(schema_sql)
+        if not used_tv2_seed:
+            conn.executescript(schema_sql)
         conn.execute("BEGIN IMMEDIATE")
         # Ensure default local device exists (stores ONLY SHA-256 hash)
         token_hash = sha256_hex(get_device_token())
@@ -101,43 +156,12 @@ def init_db(db_path: Path | None = None, assessment_path: Path | None = None) ->
                 "INSERT INTO devices(id, token_hash, created_at) VALUES (?, ?, ?)",
                 (str(uuid4()), token_hash, utc_now()),
             )
-        # Seed A/B assessment sets idempotently using canonical 5-column schema
-        if manifest.exists():
-            items = json.loads(manifest.read_text(encoding="utf-8"))
-            for item in items:
-                conn.execute(
-                    """
-                    INSERT OR IGNORE INTO puzzles(
-                        id, dataset_version, fen, solution_uci, rating, position_group, source_url
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        item["id"],
-                        item["dataset_version"],
-                        item["fen"],
-                        json.dumps(item["solution_uci"]),
-                        int(item["rating"]),
-                        item["position_group"],
-                        item["source_url"],
-                    ),
-                )
-                for theme in item["themes"]:
-                    conn.execute(
-                        "INSERT OR IGNORE INTO puzzle_themes(puzzle_id, theme) VALUES (?, ?)",
-                        (item["id"], theme),
-                    )
-                form_code = item["form_code"]
-                pos_order = int(item["position_order"])
-                primary_theme = item["themes"][0]
-                set_id = f"set:{form_code}:{pos_order:02d}"
-                conn.execute(
-                    """
-                    INSERT OR IGNORE INTO assessment_sets(
-                        id, form_code, position_order, primary_theme, puzzle_id
-                    ) VALUES (?, ?, ?, ?, ?)
-                    """,
-                    (set_id, form_code, pos_order, primary_theme, item["id"]),
-                )
+
+        # Fallback seed if explicit manifest was given OR TV2 assessment_sets is still empty
+        existing_set_count = conn.execute("SELECT COUNT(*) FROM assessment_sets").fetchone()[0]
+        manifest = assessment_path or get_assessment_path()
+        if (explicit_manifest or existing_set_count == 0) and manifest.exists():
+            _seed_local_manifest(conn, manifest)
         conn.execute("COMMIT")
     except Exception:
         if conn.in_transaction:

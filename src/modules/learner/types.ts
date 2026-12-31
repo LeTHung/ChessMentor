@@ -34,12 +34,20 @@ export interface ThemeBreakdownItem {
   total: number;
 }
 
+export interface ActiveAttemptBundle {
+  attempt: Attempt & { remaining_seconds?: number };
+  puzzle: PuzzlePublic;
+  recommendation: RecommendationPublic | null;
+  remaining_seconds?: number;
+}
+
 export interface SessionDetailResponse extends TrainingSession {
-  active_attempt: Attempt | null;
-  active_puzzle: PuzzlePublic | null;
+  /** Matches TV2 sessions.py bundle shape; also tolerates legacy bare Attempt if returned. */
+  active_attempt: ActiveAttemptBundle | Attempt | null;
+  active_puzzle?: PuzzlePublic | null;
   completed_count: number;
-  total_count: number | null;
-  form_code: "A" | "B" | null;
+  total_count?: number | null;
+  form_code?: "A" | "B" | null;
   theme_breakdown?: Record<string, ThemeBreakdownItem> | null;
 }
 
