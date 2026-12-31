@@ -59,3 +59,19 @@ Trên nhánh `docs/sync-tasks-and-spec` (tạo từ `dev` `219c915`), đã rà s
   - `git diff --check`: Exit 0, không lỗi whitespace.
 - **Hạn chế còn lại:** Không chạy lại `npm run build`/browser E2E vì đợt này chỉ sửa tài liệu. Các số liệu lệch trong file báo cáo Word/PDF (1.500 vs 3.000 bài, split 270/270 vs 288/252), việc hợp nhất các nhánh `local/*` vào `dev` và PR contract cho route helper vẫn cần nhóm chốt riêng.
 - **Reviewer đề xuất:** TV1 Trần Nhựt Phong (hồ sơ/đánh giá/tiến bộ), TV2 Lê Tiến Hưng (tích hợp/schema/training), TV3 Khổng Phú Cường (ML/quản trị ML/đánh giá). Chưa ghi nhận reviewer đã duyệt.
+
+## Đồng bộ tách phân phối Pretest, single-blind A/B và trạng thái `dev` — 31/12/2026
+
+Trên nhánh `docs/sync-pretest-and-deps` (tạo từ `dev` `f2eb0f2`), bổ sung phần khớp chi tiết giữa Chương 3–4 báo cáo cuối kỳ với đặc tả ML và backlog:
+
+- Chốt quy tắc tách phân phối Pretest trong `docs/ml/{ML_CONTRACT,EVALUATION}.md` và `docs/planning/TASK_BREAKDOWN.md` (`T08`, `T09`): 12 câu `assessment_pre` hiệu chuẩn `rating`/dải `fixed` và `Beta` khởi điểm nhưng bị loại hoàn toàn khỏi lịch sử `prior_*` của `features-v1` và tập `practice` huấn luyện ML; chuẩn hóa cỡ mẫu A/B `30` (`15/15`) và mục tiêu mở rộng `36` (`18/18`).
+- Làm rõ trong `docs/architecture/API_SPECIFICATION.md`: giữ `experiment_group` và `pretest_form` ở bảng SQLite `users` (ẩn khỏi `User` public API để giữ tính mù đơn A/B và không phá vỡ `contracts/v1.json` v1.0.0) và nêu vai trò `ProgressSummary` cho `Live View`.
+- Cập nhật `docs/planning/DEPENDENCY_MAP.md` phản ánh các thành phần TV2 (`T04/T05/T07`) đã hợp nhất trên `dev`.
+- **Tác động contract:** Không sửa `contracts/v1.json`, `contracts/types.ts`, `contracts/examples.json` (giữ nguyên 14 entities, 18 routes).
+- **Check thực tế sau chỉnh sửa cuối:**
+  - `python scripts/check_docs.py`: PASS (cây tài liệu, liên kết Markdown, 14 entities, 18 routes, fixture và DAG 15 task).
+  - `python scripts/check_audit.py`: PASS trên fixture tổng hợp.
+  - `python scripts/audit_dataset.py --help`: Exit 0.
+  - `git diff --check`: Exit 0, không lỗi whitespace.
+- **Hạn chế:** `python -m unittest discover -s backend/tests` lỗi môi trường trên Python máy hiện tại do chưa cài `python-chess` (`ModuleNotFoundError: No module named 'chess'`), không chạy lại `npm run build` vì chỉ cập nhật tài liệu `.md`.
+- **Reviewer đề xuất:** TV1 Trần Nhựt Phong, TV2 Lê Tiến Hưng, TV3 Khổng Phú Cường. Chưa ghi nhận reviewer đã duyệt.
