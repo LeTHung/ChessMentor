@@ -59,3 +59,39 @@ Trên nhánh `docs/sync-tasks-and-spec` (tạo từ `dev` `219c915`), đã rà s
   - `git diff --check`: Exit 0, không lỗi whitespace.
 - **Hạn chế còn lại:** Không chạy lại `npm run build`/browser E2E vì đợt này chỉ sửa tài liệu. Các số liệu lệch trong file báo cáo Word/PDF (1.500 vs 3.000 bài, split 270/270 vs 288/252), việc hợp nhất các nhánh `local/*` vào `dev` và PR contract cho route helper vẫn cần nhóm chốt riêng.
 - **Reviewer đề xuất:** TV1 Trần Nhựt Phong (hồ sơ/đánh giá/tiến bộ), TV2 Lê Tiến Hưng (tích hợp/schema/training), TV3 Khổng Phú Cường (ML/quản trị ML/đánh giá). Chưa ghi nhận reviewer đã duyệt.
+
+## Đồng bộ tách phân phối Pretest, single-blind A/B và trạng thái `dev` — 31/12/2026
+
+Trên nhánh `docs/sync-pretest-and-deps` (tạo từ `dev` `f2eb0f2`), bổ sung phần khớp chi tiết giữa Chương 3–4 báo cáo cuối kỳ với đặc tả ML và backlog:
+
+- Chốt quy tắc tách phân phối Pretest trong `docs/ml/{ML_CONTRACT,EVALUATION}.md` và `docs/planning/TASK_BREAKDOWN.md` (`T08`, `T09`): 12 câu `assessment_pre` hiệu chuẩn `rating`/dải `fixed` và `Beta` khởi điểm nhưng bị loại hoàn toàn khỏi lịch sử `prior_*` của `features-v1` và tập `practice` huấn luyện ML; chuẩn hóa cỡ mẫu A/B `30` (`15/15`) và mục tiêu mở rộng `36` (`18/18`).
+- Làm rõ trong `docs/architecture/API_SPECIFICATION.md`: giữ `experiment_group` và `pretest_form` ở bảng SQLite `users` (ẩn khỏi `User` public API để giữ tính mù đơn A/B và không phá vỡ `contracts/v1.json` v1.0.0) và nêu vai trò `ProgressSummary` cho `Live View`.
+- Cập nhật `docs/planning/DEPENDENCY_MAP.md` phản ánh các thành phần TV2 (`T04/T05/T07`) đã hợp nhất trên `dev`.
+- **Tác động contract:** Không sửa `contracts/v1.json`, `contracts/types.ts`, `contracts/examples.json` (giữ nguyên 14 entities, 18 routes).
+- **Check thực tế sau chỉnh sửa cuối:**
+  - `python scripts/check_docs.py`: PASS (cây tài liệu, liên kết Markdown, 14 entities, 18 routes, fixture và DAG 15 task).
+  - `python scripts/check_audit.py`: PASS trên fixture tổng hợp.
+  - `python scripts/audit_dataset.py --help`: Exit 0.
+  - `git diff --check`: Exit 0, không lỗi whitespace.
+- **Hạn chế:** `python -m unittest discover -s backend/tests` lỗi môi trường trên Python máy hiện tại do chưa cài `python-chess` (`ModuleNotFoundError: No module named 'chess'`), không chạy lại `npm run build` vì chỉ cập nhật tài liệu `.md`.
+- **Reviewer đề xuất:** TV1 Trần Nhựt Phong, TV2 Lê Tiến Hưng, TV3 Khổng Phú Cường. Chưa ghi nhận reviewer đã duyệt.
+
+## Hoàn thiện toàn bộ phần TV2 (Lê Tiến Hưng) — 31/12/2026
+
+Trên nhánh `feat/TV2-complete-deliverables` (tạo từ `dev` `f2eb0f2`), đã hoàn thiện các đầu việc còn lại của TV2 (`T01, T02, T04, T05, T06, T07`, API client dùng chung `src/shared/api/client.ts` và kiểm thử/đo P95 phần TV2):
+
+- **File sửa / thêm:**
+  - Backend & dữ liệu: `backend/app/storage.py`, `backend/app/attempts.py`, `backend/app/sessions.py` (mới), `backend/app/main.py`, `backend/app/assessment_sets.json` (mới — 12 Form A + 12 Form B, 4/4/4 mỗi bộ, TB Elo 1296,8 vs 1297,9, chênh 1,2 Elo, 24 `position_group` không trùng), `scripts/data/import_puzzles.py`.
+  - Frontend: `src/shared/api/client.ts` (mới), `src/shared/README.md`, `src/components/Sidebar.tsx` (thêm icon SVG mục `training`), `src/modules/training/TrainingScreen.css` (mới), `src/modules/training/TrainingScreen.tsx`.
+  - Kiểm thử & tài liệu: `backend/tests/test_tv2_complete.py` (mới — 10 test case bao phủ TC01, TC02, TC04–TC08, Sessions/UC06, A/B sets, finalizer hook và TC10 đo P95), `src/modules/training/README.md`, `README.md`, `docs/quality/VALIDATION.md`.
+- **Tác động contract:** Không sửa `contracts/v1.json`, `contracts/types.ts`, `contracts/examples.json` (giữ nguyên 14 entities, 18 routes) và không sửa mã của TV1/TV3. Ghi chú: `PuzzlePublic.themes` giữ trường trong contract nhưng trả `[]` khi attempt đang `active` để ẩn tên đòn chiến thuật trước khi nộp bài; các route demo `/api/demo/training*` chỉ dùng ở bản chạy riêng TV2.
+- **Check thực tế:**
+  - `python scripts/data/import_puzzles.py --assessment-only`: `count_A=12`, `count_B=12`, `mean_rating_A=1296.8`, `mean_rating_B=1297.9`, `rating_diff=1.2`, `mean_plies_A=3.5`, `mean_plies_B=3.33`.
+  - `python -m unittest discover -s backend/tests -v`: `Ran 21 tests in 8.846s — OK` (11 `test_week1` + 10 `test_tv2_complete`).
+  - Đo độ trễ API (50 lượt mỗi tuyến): `GET /api/v1/attempts/{id}` → `median=13.49ms, P95=16.05ms, max=18.16ms`; `GET /api/v1/sessions/{id}` → `median=13.45ms, P95=21.15ms, max=24.62ms` (đạt `< 500ms`).
+  - `npm run build` (`tsc -b && vite build`): `✓ 124 modules transformed`, `✓ built in 3.17s` (0 lỗi TypeScript).
+  - `python scripts/check_docs.py`: PASS (cây tài liệu, liên kết Markdown, 14 entities, 18 routes, example references).
+  - `python scripts/check_audit.py`: PASS.
+  - `python scripts/audit_dataset.py --help`: Exit 0.
+- **Hạn chế còn lại:** Chưa kiểm trực quan trên trình duyệt thực tế; chưa tích hợp hồ sơ/đánh giá/tiến bộ (TV1) và mô hình/quản trị ML (TV3) vào cùng server `dev`; chưa có dữ liệu người học thật (`source='real'`). `test_tv2_complete.py` kiểm các case TV2; các case toàn hệ thống cần chạy lại sau khi ghép TV1 và TV3.
+- **Reviewer đề xuất:** TV1 Trần Nhựt Phong (contract public, `TrainingScreen` props/assessment mode, UI regression), TV3 Khổng Phú Cường (tầng SQLite/idempotency, `set_attempt_finalizer`, ẩn `themes`/lời giải và export/audit). Chưa ghi nhận reviewer đã duyệt.

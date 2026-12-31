@@ -13,13 +13,18 @@ Bản chạy riêng dùng một hồ sơ mẫu chung, chọn bài theo thứ t�
 
 ## Ghép với thành viên khác
 
-- TV1 cung cấp mã phiên và token hồ sơ. Dùng `<TrainingScreen source={sessionSource(token, sessionId, isAssessment)} />`. GET /api/v1/sessions/{id} khôi phục active_attempt. POST /api/v1/sessions/{id}/recommendations trả attempt và puzzle công khai của TV3. Máy chủ quyết định quyền gợi ý theo chế độ phiên.
-- Khi tích hợp, dùng `app.include_router(router)` và `app.add_exception_handler(ApiError, api_error_handler)` từ backend.app.attempts, thay thế các route attempts trùng chức năng. Không gắn route demo vào máy chủ thu dữ liệu. Đặt CHESSMENTOR_DB theo đường dẫn SQLite dùng chung với schema trong backend/app/db. Phần cập nhật hồ sơ và mô hình thuộc các module khác.
-- Các yêu cầu ghi dùng Idempotency-Key. Gửi lại đúng khóa và nội dung để nhận lại phản hồi. API chặn nước trái luật, revision cũ, gợi ý lần hai, truy cập sai hồ sơ và gợi ý trong bài kiểm tra. Sự kiện focus/blur chỉ ghi trong phiên luyện có đồng ý. Dữ liệu nghiệp vụ nước đi, gợi ý và kết quả lưu riêng với dữ liệu xuất nghiên cứu.
+- TV1 cung cấp mã phiên và token hồ sơ. Dùng `<TrainingScreen source={sessionSource(token, sessionId, isAssessment, { learnerLabel, sessionTarget, mentorSummary })} />`. `GET /api/v1/sessions/{id}` khôi phục `active_attempt`. `POST /api/v1/sessions/{id}/recommendations` trả attempt và puzzle công khai của TV3. Máy chủ quyết định quyền gợi ý theo chế độ phiên.
+- Khi tích hợp backend, gọi `init_db()` từ `backend.app.storage` (schema 17 bảng SQLite, WAL, `foreign_keys=ON`, `busy_timeout=10000`, seed `puzzles.json` và 24 bài đối ứng `assessment_sets.json`), gắn `register_error_handlers(app)`, và mount cả `sessions.router` lẫn `attempts.router` (tùy chọn đăng ký `set_attempt_finalizer(fn)` để cập nhật Elo/Beta trong cùng transaction). Không gắn route `/api/demo/training*` vào máy chủ thu dữ liệu.
+- Frontend dùng chung API client tại `src/shared/api/client.ts` (re-export kiểu từ `contracts/types.ts`, tái sử dụng `Idempotency-Key` khi retry lỗi mạng/5xx tối đa 3 lần, không retry 4xx).
+- `TrainingScreen` tự dừng Stockfish/Coach khi mở, ẩn `themes`/lời giải khi `active`, hiển thị Mentor Card, xác suất dự đoán, Quick Replies (không LLM), hỗ trợ nhập nước bằng bàn phím (UCI), mở khóa phản hồi + lời giải sau terminal và hiển thị tóm tắt cuối buổi khi kết thúc phiên.
+- Các yêu cầu ghi dùng `Idempotency-Key` và Pydantic `extra="forbid"`. API chặn nước trái luật (422), revision cũ (409), gợi ý lần hai (409), `level != 1` (422), truy cập sai hồ sơ (403) và gợi ý trong bài kiểm tra (409). Gợi ý mức 1 tự ưu tiên chủ đề có trung bình hậu nghiệm Beta yếu nhất trong bài đa chủ đề. Sự kiện `focus`/`blur` chỉ ghi trong phiên luyện có đồng ý.
 
 ## Kho bài và dữ liệu
 
-Kho 3.000 bài từ [Lichess CC0](https://database.lichess.org/#puzzles) có 1.000 bài cho mỗi nhóm chính fork, pin, mate. Một bài có thể có nhiều nhãn. Bộ nhập kiểm tra toàn bộ chuỗi, áp dụng nước dẫn nhập, loại trùng thế và trùng ván. Để tạo lại từ nguồn mới chạy `python scripts/data/import_puzzles.py --count 3000`. Lệnh thay kho và manifest. SHA256 trong manifest tính trên JSON đầu ra với xuống dòng LF. Dùng DB demo mới khi thay kho.
+Kho 3.000 bài từ [Lichess CC0](https://database.lichess.org/#puzzles) có 1.000 bài cho mỗi nhóm chính `fork`, `pin`, `mate`. Tách riêng **24 bài đối ứng A/B** vào `backend/app/assessment_sets.json` (12 Form A + 12 Form B, 4 fork/4 pin/4 mate mỗi bộ, `position_group` không trùng nhau, chênh Elo TB 1,2 điểm). Bản demo luyện tập tự động loại trừ các bài thuộc `assessment_sets`.
+
+- Tạo lại toàn bộ kho và bộ đề A/B: `python scripts/data/import_puzzles.py --count 3000`.
+- Chỉ tạo lại `assessment_sets.json` từ `puzzles.json` hiện có: `python scripts/data/import_puzzles.py --assessment-only`.
 
 Chỉ chạy lệnh sau với DB tích hợp, có mốc UTC chốt trước khi xem kết quả. Ví dụ minh họa:
 

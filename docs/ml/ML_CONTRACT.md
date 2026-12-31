@@ -17,7 +17,7 @@ Dự đoán trước attempt xác suất hoàn thành đúng toàn line không g
 
 Label từ kết quả server sau ended_at, **không feature**. Metadata attempt_id/user_id/puzzle_id/source/split/version/timestamp chỉ để provenance, không đưa vào model. Thời gian, hint, số nước sai của attempt hiện tại chỉ dùng nhãn/report và lịch sử cho bài sau. Rating learner ở profile phục vụ baseline, không feature features-v1 để tránh không đồng nhất cách tính.
 
-Baseline: p=1/(1+10^((puzzle_rating-learner_rating)/400)); cold rating=1200, update rating K=16 sau terminal với label; benchmark thêm tỷ lệ lớp train cố định. Đầu vào 12 bài cập nhật rating/Beta, model chung chưa có vẫn chạy baseline. Clamp p vào [1e-6,1-1e-6] khi tính logloss.
+Baseline: p=1/(1+10^((puzzle_rating-learner_rating)/400)); cold rating=1200, update rating K=16 sau terminal với label; benchmark thêm tỷ lệ lớp train cố định. Đầu vào 12 bài cập nhật rating (đồng thời gán dải độ khó cố định cho nhóm `fixed`) và Beta khởi điểm, nhưng toàn bộ lượt `assessment_pre`/`assessment_post` tách hoàn toàn khỏi lịch sử `prior_*` của `features-v1` và tập huấn luyện ML `mode='practice'` để quy tắc cấm gợi ý không làm lệch `prior_mean_hints`; model chung chưa có vẫn chạy baseline. Clamp p vào [1e-6,1-1e-6] khi tính logloss.
 
 Ba thay đổi khác nhau: (1) mỗi terminal cập nhật Beta(alpha+=y,beta+=1-y) cho từng theme và rating, đây là hồ sơ thống kê; (2) retrain Logistic Regression thay trọng số chung; (3) policy-v1 cố định quy tắc chọn bài nhưng output đổi theo profile/model. Không gọi cả ba là cùng “mô hình tự học”.
 
