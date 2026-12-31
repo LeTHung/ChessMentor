@@ -1,0 +1,207 @@
+{
+  "A": [
+    {
+      "form_code": "A",
+      "puzzle_id": "lichess:02N0A",
+      "primary_theme": "fork",
+      "rating": 1292,
+      "solution_plies": 5,
+      "position_order": 1
+    },
+    {
+      "form_code": "A",
+      "puzzle_id": "lichess:04i8R",
+      "primary_theme": "fork",
+      "rating": 1293,
+      "solution_plies": 3,
+      "position_order": 2
+    },
+    {
+      "form_code": "A",
+      "puzzle_id": "lichess:00Rvy",
+      "primary_theme": "fork",
+      "rating": 1296,
+      "solution_plies": 3,
+      "position_order": 3
+    },
+    {
+      "form_code": "A",
+      "puzzle_id": "lichess:04jgc",
+      "primary_theme": "fork",
+      "rating": 1305,
+      "solution_plies": 3,
+      "position_order": 4
+    },
+    {
+      "form_code": "A",
+      "puzzle_id": "lichess:096S4",
+      "primary_theme": "pin",
+      "rating": 1287,
+      "solution_plies": 5,
+      "position_order": 5
+    },
+    {
+      "form_code": "A",
+      "puzzle_id": "lichess:05tOd",
+      "primary_theme": "pin",
+      "rating": 1293,
+      "solution_plies": 3,
+      "position_order": 6
+    },
+    {
+      "form_code": "A",
+      "puzzle_id": "lichess:05NAJ",
+      "primary_theme": "pin",
+      "rating": 1298,
+      "solution_plies": 3,
+      "position_order": 7
+    },
+    {
+      "form_code": "A",
+      "puzzle_id": "lichess:04zn7",
+      "primary_theme": "pin",
+      "rating": 1305,
+      "solution_plies": 3,
+      "position_order": 8
+    },
+    {
+      "form_code": "A",
+      "puzzle_id": "lichess:01Wqv",
+      "primary_theme": "mate",
+      "rating": 1295,
+      "solution_plies": 3,
+      "position_order": 9
+    },
+    {
+      "form_code": "A",
+      "puzzle_id": "lichess:01Esj",
+      "primary_theme": "mate",
+      "rating": 1298,
+      "solution_plies": 1,
+      "position_order": 10
+    },
+    {
+      "form_code": "A",
+      "puzzle_id": "lichess:01IA8",
+      "primary_theme": "mate",
+      "rating": 1299,
+      "solution_plies": 5,
+      "position_order": 11
+    },
+    {
+      "form_code": "A",
+      "puzzle_id": "lichess:01vxK",
+      "primary_theme": "mate",
+      "rating": 1300,
+      "solution_plies": 5,
+      "position_order": 12
+    }
+  ],
+  "B": [
+    {
+      "form_code": "B",
+      "puzzle_id": "lichess:02O8w",
+      "primary_theme": "fork",
+      "rating": 1292,
+      "solution_plies": 5,
+      "position_order": 1
+    },
+    {
+      "form_code": "B",
+      "puzzle_id": "lichess:02AeY",
+      "primary_theme": "fork",
+      "rating": 1295,
+      "solution_plies": 3,
+      "position_order": 2
+    },
+    {
+      "form_code": "B",
+      "puzzle_id": "lichess:04HRH",
+      "primary_theme": "fork",
+      "rating": 1298,
+      "solution_plies": 5,
+      "position_order": 3
+    },
+    {
+      "form_code": "B",
+      "puzzle_id": "lichess:02GQ5",
+      "primary_theme": "fork",
+      "rating": 1305,
+      "solution_plies": 5,
+      "position_order": 4
+    },
+    {
+      "form_code": "B",
+      "puzzle_id": "lichess:0A1si",
+      "primary_theme": "pin",
+      "rating": 1291,
+      "solution_plies": 3,
+      "position_order": 5
+    },
+    {
+      "form_code": "B",
+      "puzzle_id": "lichess:04JNu",
+      "primary_theme": "pin",
+      "rating": 1293,
+      "solution_plies": 5,
+      "position_order": 6
+    },
+    {
+      "form_code": "B",
+      "puzzle_id": "lichess:098zl",
+      "primary_theme": "pin",
+      "rating": 1299,
+      "solution_plies": 5,
+      "position_order": 7
+    },
+    {
+      "form_code": "B",
+      "puzzle_id": "lichess:0Aceb",
+      "primary_theme": "pin",
+      "rating": 1306,
+      "solution_plies": 3,
+      "position_order": 8
+    },
+    {
+      "form_code": "B",
+      "puzzle_id": "lichess:01EK4",
+      "primary_theme": "mate",
+      "rating": 1296,
+      "solution_plies": 3,
+      "position_order": 9
+    },
+    {
+      "form_code": "B",
+      "puzzle_id": "lichess:01Iix",
+      "primary_theme": "mate",
+      "rating": 1298,
+      "solution_plies": 1,
+      "position_order": 10
+    },
+    {
+      "form_code": "B",
+      "puzzle_id": "lichess:01td9",
+      "primary_theme": "mate",
+      "rating": 1300,
+      "solution_plies": 1,
+      "position_order": 11
+    },
+    {
+      "form_code": "B",
+      "puzzle_id": "lichess:00Zwc",
+      "primary_theme": "mate",
+      "rating": 1302,
+      "solution_plies": 1,
+      "position_order": 12
+    }
+  ],
+  "summary": {
+    "count_A": 12,
+    "count_B": 12,
+    "mean_rating_A": 1296.8,
+    "mean_rating_B": 1297.9,
+    "rating_diff": 1.2,
+    "mean_plies_A": 3.5,
+    "mean_plies_B": 3.33
+  }
+}

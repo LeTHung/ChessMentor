@@ -2,18 +2,27 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 from uuid import uuid4, UUID
 
 import chess
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, FastAPI, Header, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .storage import transaction, utc_now, hash_token
 
 router = APIRouter()
 DEADLINE_SECONDS = 300
+AttemptFinalizer = Callable[[Any, dict[str, Any], str, str, int], dict[str, Any] | None]
+_attempt_finalizer: AttemptFinalizer | None = None
+
+
+def set_attempt_finalizer(fn: AttemptFinalizer | None) -> None:
+    """Allow host apps (TV1/TV3) to update learner profile atomically inside _finalize_attempt."""
+    global _attempt_finalizer
+    _attempt_finalizer = fn
 THEME_LABELS_VI = {
     "fork": "Đòn đôi (Fork)",
     "pin": "Ghim quân (Pin)",
@@ -47,6 +56,25 @@ async def api_error_handler(_request: Request, exc: ApiError):
             }
         },
     )
+
+
+async def validation_error_handler(_request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": {
+                "code": "VALIDATION_ERROR",
+                "message": "Dữ liệu yêu cầu không hợp lệ.",
+                "request_id": str(uuid4()),
+                "details": {"errors": exc.errors()},
+            }
+        },
+    )
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(ApiError, api_error_handler)
+    app.add_exception_handler(RequestValidationError, validation_error_handler)
 
 
 def _parse_iso(ts: str) -> datetime:
@@ -132,6 +160,38 @@ def _load_puzzle_full(db, puzzle_id: str) -> dict[str, Any]:
 
 
 
+def public_puzzle(puzzle: dict[str, Any], reveal_themes: bool = False) -> dict[str, Any]:
+    """Strip server-only fields (solution_uci, source_url) and hide themes while attempt is active."""
+    return {
+        "id": puzzle["id"],
+        "dataset_version": puzzle["dataset_version"],
+        "fen": puzzle["fen"],
+        "themes": list(puzzle["themes"]) if reveal_themes else [],
+        "rating": int(puzzle["rating"]),
+    }
+
+
+def _choose_weakest_theme(db, user_id: str, themes: list[str]) -> str:
+    if len(themes) <= 1:
+        return themes[0]
+    row = db.execute("SELECT theme_stats FROM learner_profiles WHERE user_id = ?", (user_id,)).fetchone()
+    if not row:
+        return sorted(themes)[0]
+    try:
+        stats = json.loads(row["theme_stats"])
+    except (TypeError, ValueError):
+        return sorted(themes)[0]
+
+    def mastery(theme: str) -> tuple[float, str]:
+        entry = stats.get(theme) or {}
+        alpha = float(entry.get("alpha", 1.0))
+        beta = float(entry.get("beta", 1.0))
+        total = alpha + beta
+        return ((alpha / total) if total > 0 else 0.5, theme)
+
+    return min(themes, key=mastery)
+
+
 def _public_attempt(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": row["id"],
@@ -177,7 +237,10 @@ def _finalize_attempt(db, attempt_row, user_id: str, mode: str, status: str, now
             WHERE id = ? RETURNING *""",
         (status, now_ts, duration_ms, label, current_fen, next_ply, attempt_row["id"]),
     ).fetchone()
-    return updated, None
+    profile_delta = None
+    if _attempt_finalizer is not None:
+        profile_delta = _attempt_finalizer(db, dict(updated), user_id, mode, label)
+    return updated, profile_delta
 
 
 def _maybe_timeout_attempt(db, attempt_row, user_id: str, mode: str):
@@ -223,21 +286,25 @@ def _get_attempt_and_check_owner(db, attempt_id: str, user_id: str) -> tuple[dic
 
 
 class MoveSubmission(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     uci: str = Field(pattern=r"^[a-h][1-8][a-h][1-8][qrbn]?$")
     revision: int = Field(ge=0, strict=True)
 
 
 class HintRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     level: int = Field(ge=1, le=3, strict=True)
     revision: int = Field(ge=0, strict=True)
 
 
 class FinishRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     reason: Literal["abandoned"]
     revision: int = Field(ge=0, strict=True)
 
 
 class ClientEvent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     id: str = Field(min_length=1, max_length=80)
     event_type: Literal["focus", "blur"]
     client_at: str | None = None
@@ -403,7 +470,7 @@ def request_hint(
             raise ApiError(409, "HINT_LIMIT_REACHED", "Mỗi lượt luyện chỉ được nhận tối đa 1 gợi ý.")
 
         themes = _load_puzzle_themes(db, att_updated["puzzle_id"])
-        chosen_theme = themes[0]
+        chosen_theme = _choose_weakest_theme(db, user["id"], themes)
         content = f"Gợi ý chủ đề — {THEME_LABELS_VI.get(chosen_theme, chosen_theme)}: {THEME_HINTS_VI.get(chosen_theme, '')}"
         now_iso = utc_now()
         hint_id = str(uuid4())
@@ -520,6 +587,3 @@ def post_event(
         }
         _save_idempotency(db, user["id"], "POST", path, idempotency_key, rhash, 201, result)
         return result
-
-
-# ===================== MODELS & ADMIN (UC10) =====================
