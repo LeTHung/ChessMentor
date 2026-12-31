@@ -95,3 +95,26 @@ Trên nhánh `feat/TV2-complete-deliverables` (tạo từ `dev` `f2eb0f2`), đã
   - `python scripts/audit_dataset.py --help`: Exit 0.
 - **Hạn chế còn lại:** Chưa kiểm trực quan trên trình duyệt thực tế; chưa tích hợp hồ sơ/đánh giá/tiến bộ (TV1) và mô hình/quản trị ML (TV3) vào cùng server `dev`; chưa có dữ liệu người học thật (`source='real'`). `test_tv2_complete.py` kiểm các case TV2; các case toàn hệ thống cần chạy lại sau khi ghép TV1 và TV3.
 - **Reviewer đề xuất:** TV1 Trần Nhựt Phong (contract public, `TrainingScreen` props/assessment mode, UI regression), TV3 Khổng Phú Cường (tầng SQLite/idempotency, `set_attempt_finalizer`, ẩn `themes`/lời giải và export/audit). Chưa ghi nhận reviewer đã duyệt.
+
+## Hoàn thiện toàn bộ phần TV3 (Khổng Phú Cường) — 31/12/2026
+
+Thực hiện qua chuỗi 3 PR xếp chồng từ `dev` (`d0bd543`):
+- PR #12 (`feat/TV3-T09-features-selector`): `backend/requirements.txt` (thêm `scikit-learn`, `numpy`, `scipy`, `joblib`, `matplotlib`), `backend/app/ml/{__init__,features,predictor,selector}.py`, `backend/tests/test_ml_core.py`.
+- PR #13 (`feat/TV3-T11-T12-train-api-admin`): `backend/app/ml/trainer.py`, `backend/app/ml_routes.py`, nối tối thiểu `backend/app/main.py`, `backend/tests/test_ml_api.py`, `src/modules/admin/{AdminMLScreen.tsx,AdminMLScreen.css,MentorRecommendationCard.tsx}`, nối tối thiểu `src/{nav.ts,App.tsx}`.
+- PR 3 (`feat/TV3-T13-T14-eval-benchmark-e2e`): `backend/app/ml/evaluator.py`, `scripts/run_benchmark_and_eval.py`, `backend/tests/test_tv3_e2e.py`, `docs/quality/VALIDATION.md`.
+
+- **Tác động contract:** Không sửa `contracts/v1.json`, `contracts/types.ts`, `contracts/examples.json` (giữ nguyên 14 entities, 18 routes) và không sửa `schema.sql`. Ghi rõ 2 route helper cục bộ ngoài `v1.0.0` phục vụ giao diện Quản trị ML (`GET /api/admin/overview`, `POST /api/admin/models/{id}/activate`) để nhóm review trước khi chuẩn hóa nếu cần.
+- **Check thực tế (sau chỉnh sửa cuối, dùng `.venv` Python 3.14):**
+  - `.\.venv\Scripts\python.exe -m unittest discover -s backend/tests -v`: `Ran 33 tests in 9.137s — OK` (`5 test_ml_core` + `3 test_ml_api` + `4 test_tv3_e2e` + `10 test_tv2_complete` + `11 test_week1`).
+  - Độ trễ API (50 lượt mỗi tuyến): `GET /api/v1/attempts/{id}` → `median=5.01ms, P95=6.13ms, max=7.25ms`; `GET /api/v1/sessions/{id}` → `median=5.23ms, P95=7.39ms, max=31.16ms`; `GET /api/v1/models/active` → `median=4.51ms, P95=5.32ms, max=6.32ms` (tất cả `< 500ms`).
+  - `.\.venv\Scripts\python.exe scripts/run_benchmark_and_eval.py` (**dữ liệu mô phỏng `source='synthetic'`, `seed=42`, chỉ kiểm chứng kỹ thuật pipeline** — đầu ra nằm ở thư mục gitignored `data/private/benchmark_sim_v1/` và `artifacts/benchmark_sim_v1/`):
+    - Kiểm tra cấu trúc: `invalid_count=0, passed=true`, split `train=1.260 / val=288 / test=252`.
+    - Validation Gate: `V1 accepted` (`Val Log Loss=0.6309, Brier=0.2208, AUC=0.7277`); `V2 accepted` (`+260 mẫu mới, ΔLogLoss=-0.0071, ΔBrier=-0.0033`).
+    - Holdout test 7 mô hình (`N=252`): `Prior LL=0.6719`, `Elo LL=0.6079`, `GaussianNB LL=0.6431`, `Decision Tree LL=0.8216`, `kNN LL=0.6141`, `LR V1 LL=0.5762`, `LR V2 LL=0.5859` (CI 95% bootstrap theo người học giao nhau `[0.5329, 0.625]` vs `[0.5457, 0.6299]`).
+    - A/B mô phỏng (`18/18`): `Mann-Whitney U=114.5, p=0.1317` (chưa có ý nghĩa thống kê).
+    - Đã xuất 3 biểu đồ PNG dưới `artifacts/benchmark_sim_v1/charts/`.
+  - `npm run build` (`tsc -b && vite build`): `✓ 126 modules transformed`, `✓ built in 987ms` (chạy trên PR #13; PR 3 không sửa frontend).
+  - `.\.venv\Scripts\python.exe scripts/check_docs.py`: PASS.
+  - `.\.venv\Scripts\python.exe scripts/check_audit.py`: PASS.
+- **Hạn chế còn lại:** Chưa có dữ liệu người học thật (`source='real'`); chưa ghép router hồ sơ/Pre-Post/tiến bộ của TV1 (`/learners*`); `TC03` mới kiểm chứng ràng buộc cascade/tombstone ở tầng SQLite; chưa smoke test trực quan trên trình duyệt; `scikit-learn 1.10.0` có `FutureWarning` về tham số `C` (giữ để tương thích sklearn 1.5–1.10); `npm ci` báo `29 vulnerabilities` từ cây dependency upstream (giữ nguyên lockfile).
+- **Reviewer đề xuất:** TV1 Trần Nhựt Phong (giao diện `admin`, `MentorRecommendationCard`, kiểm định `Mann-Whitney U`), TV2 Lê Tiến Hưng (tích hợp `main.py`, `nav.ts`, `App.tsx`, `requirements.txt` và 2 route helper cục bộ). Chưa ghi nhận reviewer đã duyệt.
