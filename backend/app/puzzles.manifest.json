@@ -1,0 +1,25 @@
+{
+  "origin": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
+  "license": "CC0",
+  "header": [
+    "PuzzleId",
+    "FEN",
+    "Moves",
+    "Rating",
+    "RatingDeviation",
+    "Popularity",
+    "NbPlays",
+    "Themes",
+    "GameUrl",
+    "OpeningTags",
+    "DailyDate"
+  ],
+  "imported_at": "2026-12-31T13:39:12.446573+00:00",
+  "catalog_sha256": "6325e3a1bc17ae227334462965c74828eec28e51b97d70363731e7ac802fdb01",
+  "primary_counts": {
+    "mate": 1000,
+    "fork": 1000,
+    "pin": 1000
+  },
+  "count": 3000
+}

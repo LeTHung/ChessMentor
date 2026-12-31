@@ -1,20 +1,31 @@
-# Luyện giải bài cờ — bản tuần 1
+# TV2 - Luyện giải chiến thuật
 
-Tại thư mục gốc, cài và chạy API trong một terminal:
+## Chạy thử trên máy cá nhân
+
+Từ thư mục gốc chạy `python -m pip install -r backend/requirements.txt` rồi `python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000`. Trong terminal khác chạy `npm ci`, sau đó `npm run dev -- --host 127.0.0.1`. Chọn **Luyện giải bài cờ**.
+
+Bản chạy riêng dùng một hồ sơ mẫu chung, chọn bài theo thứ tự cố định và lưu dữ liệu synthetic vào `data/private/training-v1.sqlite`. Chỉ chạy trên localhost. Không dùng file SQLite của tuần 1 hoặc trỏ bản demo vào dữ liệu người học thật. Lịch sử tuần 1 vẫn nằm trong file cũ.
+
+1. Mở bài, xin gợi ý rồi tải lại. Bàn cờ, gợi ý và thời gian còn lại phải được giữ nguyên.
+2. Bỏ bài và nhận bài tiếp theo. Thử bài nhiều nước, kiểm tra nước đáp và kết quả cuối cùng.
+3. Đợi hết 300 giây. Máy chủ xác nhận timeout khi nhận yêu cầu tiếp theo. Chỉ tự giải đúng khi chưa dùng gợi ý và chưa hết hạn mới có nhãn 1.
+4. Chạy `python -m unittest discover -s backend/tests`, `python scripts/check_audit.py`, `python scripts/check_docs.py` và `npm run build`.
+
+## Ghép với thành viên khác
+
+- TV1 cung cấp mã phiên và token hồ sơ. Dùng `<TrainingScreen source={sessionSource(token, sessionId, isAssessment)} />`. GET /api/v1/sessions/{id} khôi phục active_attempt. POST /api/v1/sessions/{id}/recommendations trả attempt và puzzle công khai của TV3. Máy chủ quyết định quyền gợi ý theo chế độ phiên.
+- Khi tích hợp, dùng `app.include_router(router)` và `app.add_exception_handler(ApiError, api_error_handler)` từ backend.app.attempts, thay thế các route attempts trùng chức năng. Không gắn route demo vào máy chủ thu dữ liệu. Đặt CHESSMENTOR_DB theo đường dẫn SQLite dùng chung với schema trong backend/app/db. Phần cập nhật hồ sơ và mô hình thuộc các module khác.
+- Các yêu cầu ghi dùng Idempotency-Key. Gửi lại đúng khóa và nội dung để nhận lại phản hồi. API chặn nước trái luật, revision cũ, gợi ý lần hai, truy cập sai hồ sơ và gợi ý trong bài kiểm tra. Sự kiện focus/blur chỉ ghi trong phiên luyện có đồng ý. Dữ liệu nghiệp vụ nước đi, gợi ý và kết quả lưu riêng với dữ liệu xuất nghiên cứu.
+
+## Kho bài và dữ liệu
+
+Kho 3.000 bài từ [Lichess CC0](https://database.lichess.org/#puzzles) có 1.000 bài cho mỗi nhóm chính fork, pin, mate. Một bài có thể có nhiều nhãn. Bộ nhập kiểm tra toàn bộ chuỗi, áp dụng nước dẫn nhập, loại trùng thế và trùng ván. Để tạo lại từ nguồn mới chạy `python scripts/data/import_puzzles.py --count 3000`. Lệnh thay kho và manifest. SHA256 trong manifest tính trên JSON đầu ra với xuống dòng LF. Dùng DB demo mới khi thay kho.
+
+Chỉ chạy lệnh sau với DB tích hợp, có mốc UTC chốt trước khi xem kết quả. Ví dụ minh họa:
 
 ```powershell
-python -m pip install -r backend/requirements.txt
-python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+python -m scripts.export_training data/private/chessmentor.sqlite pilot01 --validation 2026-10-15T00:00:00Z --test 2026-10-20T00:00:00Z --cutoff 2026-10-25T00:00:00Z
+python scripts/audit_dataset.py data/private/pilot01/attempts.jsonl --minimum-train 1000
 ```
 
-Chạy `npm run dev -- --host 127.0.0.1` ở terminal thứ hai. Mở Vite và chọn **Luyện giải bài cờ** trong menu.
-
-API thử nằm dưới `/api/demo/training`. GET phục hồi lượt gần nhất, POST /next cấp hoặc trả lại lượt đang mở, POST /{id}/moves nhận UCI và revision. Backend giữ lời giải, kiểm luật, tự đi nước đối thủ và ghi trạng thái vào `data/private/week1.sqlite`. Có thể đặt `CHESSMENTOR_DB` trỏ tới file SQLite khác để thử một phiên sạch.
-
-Hồ sơ dùng một luồng thử chung trên máy local, với danh sách puzzle cố định thay cho API của Phong và Cường. Lượt ở đây là dữ liệu thử kỹ thuật. API tích hợp, consent và thu dữ liệu thực hiện cùng nhóm ở mốc tiếp theo.
-
-Kho 100 bài dành cho smoke test lấy từ [Lichess Open Database, CC0](https://database.lichess.org/#puzzles). Importer bỏ nước mở đầu của đối thủ khỏi lời giải và áp dụng nước đó vào FEN hiển thị, kiểm tra mọi nước, lọc fork/pin/mate và thế trùng. Tái tạo mẫu từ bản export hiện tại bằng `python scripts/data/import_puzzles.py`. Kết quả có thể thay đổi khi bản export được cập nhật.
-
-Mỗi lượt có 300 giây. Máy chủ kiểm tra thời hạn khi đọc lượt, gửi nước hoặc yêu cầu bài tiếp theo. Lượt quá hạn được lưu với trạng thái `timeout`.
-
-Chạy `python -m unittest discover -s backend/tests` từ thư mục gốc để kiểm tra kho 100 bài, nước trái luật, tự đáp, gửi lặp, khôi phục, chuyển bài và hết giờ trên SQLite tạm.
+Chỉ xuất lần gặp đầu, nguồn real, phiên practice, có đồng ý lúc bắt đầu và lúc xuất, đã kết thúc trước hoặc đúng cutoff. Dùng snapshot do TV3 lưu khi cấp bài. Kiểm tra thứ tự thời gian, loại nhóm thế cờ xuất hiện ở tập sau và từ chối xuất nếu thiếu một trong ba tập. Kiểm tra cấu trúc khi xuất không thay thế kiểm tra đủ 1.000 mẫu train hoặc rà lịch sử tính đặc trưng. Mỗi lần dùng tên phiên bản mới. Giữ JSONL và manifest trong thư mục riêng, không đưa lên Git.

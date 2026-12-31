@@ -32,12 +32,14 @@ def audit(path, minimum_train=1000):
     if row['status'] not in TERMINAL: raise ValueError('not terminal')
     if type(row['label']) is not int or row['label'] != int(row['status']=='solved_no_hint'): raise ValueError('label inconsistent')
     hints=row['hint_count']
-    if type(hints) is not int or not 0<=hints<=3: raise ValueError('invalid hints')
+    if type(hints) is not int or not 0<=hints<=1: raise ValueError('invalid hints')
     if (row['status']=='solved_no_hint' and hints!=0) or (row['status']=='solved_with_hint' and hints==0): raise ValueError('status/hints mismatch')
     start,end=timestamp(row['started_at']),timestamp(row['ended_at'])
     if end<start or timestamp(row['features_as_of'])!=start: raise ValueError('invalid time/cutoff')
     duration=row['duration_ms']
     if type(duration) is not int or duration<0 or abs((end-start).total_seconds()*1000-duration)>1: raise ValueError('duration mismatch')
+    if duration>=300000 and row['status']!='timeout': raise ValueError('late result')
+    if row['status']=='timeout' and duration<300000: raise ValueError('early timeout')
     split=row['split']
     if split not in times: raise ValueError('invalid split')
     features=row['features']
