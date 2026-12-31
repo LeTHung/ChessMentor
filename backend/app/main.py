@@ -38,6 +38,19 @@ def transaction():
     finally:
         db.close()
 
+def check_deadline(db, row):
+    if row is None or row["status"] != "active":
+        return row
+    start = datetime.fromisoformat(row["started_at"].replace("Z", "+00:00"))
+    if (datetime.now(timezone.utc) - start).total_seconds() < 300:
+        return row
+    return db.execute(
+        "UPDATE attempts SET status='timeout', ended_at=?, revision=revision+1, "
+        "last_uci=NULL, last_opponent_uci=NULL WHERE id=? RETURNING *",
+        (now(), row["id"]),
+    ).fetchone()
+
+
 def public_attempt(row):
     attempt = dict(row)
     attempt.pop("last_uci")
@@ -49,12 +62,13 @@ def public_attempt(row):
 def current():
     with transaction() as db:
         row = db.execute("SELECT * FROM attempts ORDER BY rowid DESC LIMIT 1").fetchone()
-        return public_attempt(row) if row else None
+        return public_attempt(check_deadline(db, row)) if row else None
 
 @app.post(ROUTE + "/next")
 def next_puzzle():
     with transaction() as db:
         active = db.execute("SELECT * FROM attempts WHERE status = 'active'").fetchone()
+        active = check_deadline(db, active)
         if active:
             return public_attempt(active)
         used = {row[0] for row in db.execute("SELECT puzzle_id FROM attempts")}
@@ -78,6 +92,9 @@ def submit(attempt_id: str, move: Move):
         row = db.execute("SELECT * FROM attempts WHERE id=?", (attempt_id,)).fetchone()
         if row is None:
             raise HTTPException(404, "Không tìm thấy lượt luyện")
+        row = check_deadline(db, row)
+        if row["status"] == "timeout":
+            return {"attempt": public_attempt(row), "opponent_uci": None}
         if row["revision"] == move.revision + 1 and row["last_uci"] == move.uci:
             return {"attempt": public_attempt(row), "opponent_uci": row["last_opponent_uci"]}
         if row["status"] != "active" or row["revision"] != move.revision:

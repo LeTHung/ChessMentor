@@ -14,3 +14,7 @@ API thử nằm dưới `/api/demo/training`. GET phục hồi lượt gần nh�
 Hồ sơ dùng một luồng thử chung trên máy local, với danh sách puzzle cố định thay cho API của Phong và Cường. Lượt ở đây là dữ liệu thử kỹ thuật. API tích hợp, consent và thu dữ liệu thực hiện cùng nhóm ở mốc tiếp theo.
 
 Kho 100 bài dành cho smoke test lấy từ [Lichess Open Database, CC0](https://database.lichess.org/#puzzles). Importer bỏ nước mở đầu của đối thủ khỏi lời giải và áp dụng nước đó vào FEN hiển thị, kiểm tra mọi nước, lọc fork/pin/mate và thế trùng. Tái tạo mẫu từ bản export hiện tại bằng `python scripts/data/import_puzzles.py`. Kết quả có thể thay đổi khi bản export được cập nhật.
+
+Mỗi lượt có 300 giây. Máy chủ kiểm tra thời hạn khi đọc lượt, gửi nước hoặc yêu cầu bài tiếp theo. Lượt quá hạn được lưu với trạng thái `timeout`.
+
+Chạy `python -m unittest discover -s backend/tests` từ thư mục gốc để kiểm tra kho 100 bài, nước trái luật, tự đáp, gửi lặp, khôi phục, chuyển bài và hết giờ trên SQLite tạm.

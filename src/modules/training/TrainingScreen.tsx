@@ -6,7 +6,8 @@ interface Attempt {
   id: string;
   current_fen: string;
   revision: number;
-  status: "active" | "solved_no_hint" | "failed";
+  started_at: string;
+  status: "timeout" | "active" | "solved_no_hint" | "failed";
   puzzle: { fen: string; rating: number };
 }
 
@@ -49,6 +50,35 @@ export function TrainingScreen() {
 
   useEffect(() => { void run(() => request<Attempt | null>()); }, []);
 
+  const [seconds, setSeconds] = useState(300);
+  useEffect(() => {
+    if (attempt?.status !== "active") return;
+    let stopped = false;
+    let timer: number;
+    const tick = async () => {
+      const left = Math.max(0, Math.ceil((Date.parse(attempt.started_at) + 300000 - Date.now()) / 1000));
+      setSeconds(left);
+      if (!left && !pending.current) {
+        try {
+          const latest = await request<Attempt>();
+          if (stopped) return;
+          if (latest.status !== "active" || latest.id !== attempt.id) {
+            setPromotion(null);
+            setAttempt(latest);
+            setError("");
+            return;
+          }
+        } catch {
+          if (stopped) return;
+          setError("Đang kết nối lại để xác nhận kết quả.");
+        }
+      }
+      timer = window.setTimeout(tick, 1000);
+    };
+    void tick();
+    return () => { stopped = true; window.clearTimeout(timer); };
+  }, [attempt]);
+
   const color = attempt?.puzzle.fen.split(" ")[1] === "b" ? "black" : "white";
   async function submit(uci: string) {
     if (attempt?.status !== "active") return;
@@ -62,7 +92,7 @@ export function TrainingScreen() {
   }
 
   function onMove(from: string, to: string) {
-    if (!attempt || pending.current || promotion) return;
+    if (!seconds || !attempt || pending.current || promotion) return;
     const uci = from + to;
     const board = new Chess(attempt.current_fen);
     if (board.moves({ verbose: true }).some((move) => move.from === from && move.to === to && move.promotion)) {
@@ -79,14 +109,16 @@ export function TrainingScreen() {
       {attempt && (
         <>
           <p>Độ khó {attempt.puzzle.rating} · {color === "white" ? "Trắng" : "Đen"}</p>
+          {attempt.status === "active" && <p>Thời gian còn lại: {seconds} giây</p>}
           <ChessgroundBoard key={boardVersion} fen={attempt.current_fen} orientation={color}
-            movableColor={!busy && !promotion && !error && attempt.status === "active" ? color : undefined}
+            movableColor={!busy && seconds > 0 && !promotion && !error && attempt.status === "active" ? color : undefined}
             onMove={onMove} />
           <p role="status">{attempt.status === "solved_no_hint" ? "Giải đúng. Đã lưu lượt luyện." :
+            attempt.status === "timeout" ? "Đã hết thời gian. Đã lưu lượt luyện." :
             attempt.status === "failed" ? "Nước đi chưa đúng lời giải. Đã lưu lượt luyện." : "Tìm nước đi tốt nhất."}</p>
         </>
       )}
-      {promotion && <div aria-label="Chọn quân phong cấp">
+      {promotion && seconds > 0 && <div aria-label="Chọn quân phong cấp">
         {["q", "r", "b", "n"].map((piece, index) => (
           <button key={piece} onClick={() => void submit(promotion + piece)}>{["Hậu", "Xe", "Tượng", "Mã"][index]}</button>
         ))}
