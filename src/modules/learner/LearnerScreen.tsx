@@ -17,6 +17,7 @@ export function LearnerScreen() {
     setActiveProfile,
     clearActive,
     setBackendMode,
+    setDeviceToken,
   } = useLearnerStore();
 
   const [learners, setLearners] = useState<User[]>([]);
@@ -28,6 +29,11 @@ export function LearnerScreen() {
   const [displayName, setDisplayName] = useState("");
   const [consent, setConsent] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
+  const [tokenDraft, setTokenDraft] = useState(deviceToken);
+
+  useEffect(() => {
+    setTokenDraft(deviceToken);
+  }, [deviceToken]);
 
   const loadLearners = useCallback(async () => {
     setLoading(true);
@@ -352,6 +358,45 @@ export function LearnerScreen() {
             </div>
           </div>
         </div>
+      )}
+
+      {backendMode === "api" && (
+        <section className="tv1-card">
+          <details>
+            <summary style={{ cursor: "pointer", fontWeight: 600, fontSize: 13.5, color: "var(--text-2)" }}>
+              Cấu hình mã thiết bị cục bộ (device_token)
+            </summary>
+            <p className="tv1-meta" style={{ marginTop: 8, marginBottom: 10 }}>
+              Sinh mã mới bằng lệnh <code>python -m backend.app.tv1.bootstrap_device</code> (chỉ lưu hash SHA-256 trong SQLite, không ghi log).
+            </p>
+            <form
+              className="tv1-actions"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const cleaned = tokenDraft.trim();
+                if (!cleaned) {
+                  setError("Mã thiết bị không được để trống.");
+                  return;
+                }
+                setDeviceToken(cleaned);
+                setNotice("Đã cập nhật mã thiết bị cục bộ.");
+              }}
+            >
+              <input
+                type="password"
+                className="tv1-input"
+                style={{ maxWidth: 320 }}
+                value={tokenDraft}
+                onChange={(e) => setTokenDraft(e.target.value)}
+                placeholder="Nhập device_token"
+                aria-label="Mã thiết bị cục bộ"
+              />
+              <button type="submit" className="tv1-btn tv1-small-btn">
+                Áp dụng
+              </button>
+            </form>
+          </details>
+        </section>
       )}
     </div>
   );

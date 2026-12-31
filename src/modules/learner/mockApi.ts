@@ -31,9 +31,17 @@ interface ManifestPuzzle {
 }
 
 interface MockUser extends User {
+  experiment_group: "personalized" | "fixed";
   pretest_form: "A" | "B";
   profile_token: string;
 }
+
+const BLOCK_2X2: ReadonlyArray<["personalized" | "fixed", "A" | "B"]> = [
+  ["personalized", "A"],
+  ["fixed", "B"],
+  ["personalized", "B"],
+  ["fixed", "A"],
+];
 
 interface MockDb {
   users: MockUser[];
@@ -111,14 +119,35 @@ function toPublicUser(u: MockUser): User {
   return { id: u.id, display_name: u.display_name, consent: u.consent, created_at: u.created_at };
 }
 
-function toPublicPuzzle(p: ManifestPuzzle): PuzzlePublic {
+function toPublicPuzzle(p: ManifestPuzzle, hideThemes = true): PuzzlePublic {
   return {
     id: p.id,
     dataset_version: p.dataset_version,
     fen: p.fen,
-    themes: p.themes,
+    themes: hideThemes ? [] : p.themes,
     rating: p.rating,
   };
+}
+
+function sessionThemeBreakdown(db: MockDb, sessionId: string): Record<string, { solved: number; total: number }> {
+  const out: Record<string, { solved: number; total: number }> = {
+    fork: { solved: 0, total: 0 },
+    pin: { solved: 0, total: 0 },
+    mate: { solved: 0, total: 0 },
+  };
+  for (const a of db.attempts) {
+    if (a.session_id !== sessionId || a.status === "active") continue;
+    const p = PUZZLE_MAP.get(a.puzzle_id);
+    if (!p) continue;
+    for (const t of p.themes) {
+      if (!(t in out)) continue;
+      out[t].total += 1;
+      if (a.status === "solved_no_hint" && a.label === 1) {
+        out[t].solved += 1;
+      }
+    }
+  }
+  return out;
 }
 
 function formForSession(user: MockUser, mode: TrainingSession["mode"]): "A" | "B" | null {
@@ -192,12 +221,13 @@ export function mockCreateLearner(payload: CreateLearnerRequest): LearnerAuthRes
   const id = uuid();
   const token = `mock_${uuid()}`;
   const created = nowIso();
-  const pretest_form: "A" | "B" = db.users.length % 2 === 0 ? "A" : "B";
+  const [experiment_group, pretest_form] = BLOCK_2X2[db.users.length % BLOCK_2X2.length];
   const user: MockUser = {
     id,
     display_name: name,
     consent: payload.consent,
     created_at: created,
+    experiment_group,
     pretest_form,
     profile_token: token,
   };
@@ -286,6 +316,7 @@ export function mockGetSession(sessionId: string, token: string | null): Session
     completed_count: completedCount,
     total_count: form_code ? ASSESSMENT_TOTAL : null,
     form_code,
+    theme_breakdown: form_code ? sessionThemeBreakdown(db, sessionId) : null,
   };
 }
 
@@ -382,9 +413,10 @@ export function mockSubmitMove(
   if (!session || session.user_id !== user.id) throw new Tv1ApiError(403, "FORBIDDEN", "Không có quyền.");
 
   checkDeadline(db, attempt, user.id);
+  const puzzle = PUZZLE_MAP.get(attempt.puzzle_id)!;
   if (attempt.status === "timeout") {
     saveDb(db);
-    return { attempt, accepted: false, opponent_uci: null, last_san: null };
+    return { attempt, accepted: false, opponent_uci: null, last_san: null, terminal_themes: puzzle.themes };
   }
   if (attempt.status !== "active") throw new Tv1ApiError(409, "ATTEMPT_TERMINAL", "Lượt làm bài đã kết thúc.");
   if (attempt.revision !== revision) {
@@ -409,11 +441,10 @@ export function mockSubmitMove(
   }
   if (!moveRes) throw new Tv1ApiError(422, "ILLEGAL_MOVE", "Nước đi không hợp lệ theo luật cờ vua.");
 
-  const puzzle = PUZZLE_MAP.get(attempt.puzzle_id)!;
   if (uci !== puzzle.solution_uci[attempt.next_ply]) {
     finalizeAttempt(db, attempt, user.id, "failed");
     saveDb(db);
-    return { attempt, accepted: false, opponent_uci: null, last_san: moveRes.san };
+    return { attempt, accepted: false, opponent_uci: null, last_san: moveRes.san, terminal_themes: puzzle.themes };
   }
 
   let ply = attempt.next_ply + 1;
@@ -436,7 +467,13 @@ export function mockSubmitMove(
     attempt.revision += 1;
   }
   saveDb(db);
-  return { attempt, accepted: true, opponent_uci: opponentUci, last_san: moveRes.san };
+  return {
+    attempt,
+    accepted: true,
+    opponent_uci: opponentUci,
+    last_san: moveRes.san,
+    ...(attempt.status !== "active" ? { terminal_themes: puzzle.themes } : {}),
+  };
 }
 
 export function mockFinishAttempt(attemptId: string, revision: number, token: string | null): Attempt {

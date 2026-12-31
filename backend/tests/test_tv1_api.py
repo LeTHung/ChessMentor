@@ -1,4 +1,4 @@
-"""Automated tests for TV1: A/B assessment sets, learner profiles, assessments, and progress."""
+"""Automated tests for TV1: A/B assessment sets, canonical 17-table DB, auth, and progress."""
 
 from __future__ import annotations
 
@@ -18,8 +18,30 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "backend"))
 
 from app.tv1.app import create_app
+from app.tv1.bootstrap_device import register_device_token
 from app.tv1.chess_rules import is_checkmate, is_valid_fen, position_group, validate_and_apply_uci
-from app.tv1.db import DEFAULT_ASSESSMENT_PATH, DEFAULT_DEVICE_TOKEN, init_db
+from app.tv1.db import DEFAULT_ASSESSMENT_PATH, DEFAULT_DEVICE_TOKEN, init_db, sha256_hex
+from app.tv1.routes import tv1_core_router
+
+EXPECTED_17_TABLES = {
+    "devices",
+    "users",
+    "learner_profiles",
+    "puzzles",
+    "puzzle_themes",
+    "assessment_sets",
+    "training_runs",
+    "model_versions",
+    "training_sessions",
+    "recommendations",
+    "attempts",
+    "move_submissions",
+    "interaction_events",
+    "hint_events",
+    "dataset_snapshots",
+    "idempotency_records",
+    "deletion_tombstones",
+}
 
 
 def _idem() -> dict[str, str]:
@@ -88,19 +110,105 @@ class TestTv1Api(unittest.TestCase):
             headers=hdrs,
         )
 
+    def test_canonical_17_tables_and_router_isolation(self) -> None:
+        conn = sqlite3.connect(self.db_path)
+        tables = {
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            ).fetchall()
+        }
+        conn.close()
+        self.assertEqual(tables, EXPECTED_17_TABLES)
+
+        # Verify zero path+method overlap between tv1_core_router and TV2 attempts.router
+        # (Import attempts only if python-chess is installed; otherwise verify /attempts not on tv1_core_router)
+        core_routes = {
+            (method, r.path)
+            for r in tv1_core_router.routes
+            for method in getattr(r, "methods", set())
+        }
+        try:
+            from app.attempts import router as tv2_attempts_router
+
+            tv2_routes = {
+                (method, r.path)
+                for r in tv2_attempts_router.routes
+                for method in getattr(r, "methods", set())
+            }
+            self.assertEqual(core_routes & tv2_routes, set())
+        except ImportError:
+            self.assertFalse(any("/attempts/" in path for _, path in core_routes))
+
+    def test_balanced_2x2_bootstrap_and_x_profile_token(self) -> None:
+        # Bootstrap a custom device token and verify hashed storage & API auth
+        device_id, custom_tok = register_device_token(rotate=True, db_path=self.db_path)
+        self.assertTrue(device_id)
+        conn = sqlite3.connect(self.db_path)
+        stored = conn.execute(
+            "SELECT token_hash FROM devices WHERE id = ?", (device_id,)
+        ).fetchone()[0]
+        conn.close()
+        self.assertEqual(stored, sha256_hex(custom_tok))
+        self.assertNotEqual(stored, custom_tok)
+        self.assertEqual(
+            self.client.get("/api/v1/learners", headers={"Authorization": f"Bearer {custom_tok}"}).status_code,
+            200,
+        )
+
+        # Create 4 learners -> balanced 2x2 block of (experiment_group, pretest_form)
+        created = [self._create_learner(f"HV_{i}", consent=(i != 1)).json() for i in range(4)]
+        conn = sqlite3.connect(self.db_path)
+        pairs = set(
+            conn.execute("SELECT experiment_group, pretest_form FROM users").fetchall()
+        )
+        conn.close()
+        self.assertEqual(
+            pairs,
+            {
+                ("personalized", "A"),
+                ("fixed", "B"),
+                ("personalized", "B"),
+                ("fixed", "A"),
+            },
+        )
+
+        # X-Profile-Token header works identically to Authorization: Bearer
+        u0_id = created[0]["user"]["id"]
+        x_hdr = {"X-Profile-Token": created[0]["profile_token"]}
+        self.assertEqual(
+            self.client.get(f"/api/v1/learners/{u0_id}/profile", headers=x_hdr).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.get(f"/api/v1/learners/{u0_id}/progress", headers=x_hdr).status_code,
+            200,
+        )
+
+        # consent=False learner records consent_at_start=0
+        u1 = created[1]
+        u1_hdr = {"X-Profile-Token": u1["profile_token"]}
+        sid = self.client.post(
+            "/api/v1/sessions",
+            json={"mode": "assessment_pre"},
+            headers={**u1_hdr, **_idem()},
+        ).json()["id"]
+        rec = self.client.post(
+            f"/api/v1/sessions/{sid}/recommendations",
+            headers={**u1_hdr, **_idem()},
+        ).json()
+        self.assertFalse(rec["attempt"]["consent_at_start"])
+
     def test_learner_crud_idempotency_and_auth_isolation(self) -> None:
-        # Missing/invalid token -> 401
         self.assertEqual(self.client.get("/api/v1/learners").status_code, 401)
         self.assertEqual(
             self.client.get("/api/v1/learners", headers={"Authorization": "Bearer wrong"}).status_code,
             401,
         )
 
-        # Invalid name -> 422
         bad = self._create_learner("   ", True)
         self.assertEqual(bad.status_code, 422)
 
-        # Create learner 1 with idempotency key replay
         k1 = str(uuid4())
         r1 = self._create_learner("An_01", True, key=k1)
         self.assertEqual(r1.status_code, 201)
@@ -108,32 +216,15 @@ class TestTv1Api(unittest.TestCase):
         self.assertEqual(d1["profile"]["rating"], 1200.0)
         self.assertEqual(d1["profile"]["theme_stats"]["fork"], {"alpha": 1.0, "beta": 1.0, "count": 0})
 
-        # Replay same key & payload -> identical response, no duplicate user
         r1_dup = self._create_learner("An_01", True, key=k1)
         self.assertEqual(r1_dup.status_code, 201)
         self.assertEqual(r1_dup.json()["user"]["id"], d1["user"]["id"])
 
-        # Same key with different payload -> 409 KEY_REUSED
         r1_reuse = self._create_learner("KhacTen", True, key=k1)
         self.assertEqual(r1_reuse.status_code, 409)
         self.assertEqual(r1_reuse.json()["error"]["code"], "KEY_REUSED")
 
-        # Create learner 2 & verify counterbalanced A/B assignment
-        r2 = self._create_learner("Binh_02", False)
-        self.assertEqual(r2.status_code, 201)
-        d2 = r2.json()
-        listed = self.client.get("/api/v1/learners", headers=self.device_hdr).json()
-        self.assertEqual(len(listed), 2)
-
-        conn = sqlite3.connect(self.db_path)
-        forms = [
-            row[0]
-            for row in conn.execute("SELECT pretest_form FROM users ORDER BY created_at ASC").fetchall()
-        ]
-        conn.close()
-        self.assertEqual(set(forms), {"A", "B"})
-
-        # Cross-learner isolation -> 403
+        d2 = self._create_learner("Binh_02", False).json()
         u1_hdr = {"Authorization": f"Bearer {d1['profile_token']}"}
         self.assertEqual(
             self.client.get(f"/api/v1/learners/{d2['user']['id']}/profile", headers=u1_hdr).status_code,
@@ -151,7 +242,6 @@ class TestTv1Api(unittest.TestCase):
             403,
         )
 
-        # Select rotates profile token
         sel = self.client.post(f"/api/v1/learners/{d1['user']['id']}/select", headers=self.device_hdr)
         self.assertEqual(sel.status_code, 200)
         new_token = sel.json()["profile_token"]
@@ -162,29 +252,30 @@ class TestTv1Api(unittest.TestCase):
         )
         new_hdr = {"Authorization": f"Bearer {new_token}"}
 
-        # Progress date range validation
         now = datetime.now(timezone.utc)
-        bad_order = self.client.get(
-            f"/api/v1/learners/{d1['user']['id']}/progress",
-            params={
-                "from_at": now.isoformat().replace("+00:00", "Z"),
-                "to_at": (now - timedelta(days=1)).isoformat().replace("+00:00", "Z"),
-            },
-            headers=new_hdr,
+        self.assertEqual(
+            self.client.get(
+                f"/api/v1/learners/{d1['user']['id']}/progress",
+                params={
+                    "from_at": now.isoformat().replace("+00:00", "Z"),
+                    "to_at": (now - timedelta(days=1)).isoformat().replace("+00:00", "Z"),
+                },
+                headers=new_hdr,
+            ).status_code,
+            422,
         )
-        self.assertEqual(bad_order.status_code, 422)
-
-        too_wide = self.client.get(
-            f"/api/v1/learners/{d1['user']['id']}/progress",
-            params={
-                "from_at": (now - timedelta(days=400)).isoformat().replace("+00:00", "Z"),
-                "to_at": now.isoformat().replace("+00:00", "Z"),
-            },
-            headers=new_hdr,
+        self.assertEqual(
+            self.client.get(
+                f"/api/v1/learners/{d1['user']['id']}/progress",
+                params={
+                    "from_at": (now - timedelta(days=400)).isoformat().replace("+00:00", "Z"),
+                    "to_at": now.isoformat().replace("+00:00", "Z"),
+                },
+                headers=new_hdr,
+            ).status_code,
+            422,
         )
-        self.assertEqual(too_wide.status_code, 422)
 
-        # Cascade delete -> 204 + deletion tombstone recorded
         deleted = self.client.delete(
             f"/api/v1/learners/{d1['user']['id']}",
             headers={**new_hdr, **_idem()},
@@ -199,19 +290,73 @@ class TestTv1Api(unittest.TestCase):
         self.assertEqual(tomb_cnt, 1)
         self.assertEqual(prof_cnt, 0)
 
+    def test_progress_excludes_synthetic_practice_attempts(self) -> None:
+        d = self._create_learner("ProgUser", True).json()
+        user_id = d["user"]["id"]
+        hdr = {"Authorization": f"Bearer {d['profile_token']}"}
+        now_iso = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        sid = str(uuid4())
+        pid = self.manifest[0]["id"]
+        fen = self.manifest[0]["fen"]
+
+        conn = sqlite3.connect(self.db_path)
+        conn.execute("PRAGMA foreign_keys = ON;")
+        conn.execute(
+            "INSERT INTO training_sessions(id, user_id, mode, status, started_at, ended_at) VALUES (?, ?, 'practice', 'active', ?, NULL)",
+            (sid, user_id, now_iso),
+        )
+        for src, label, dur in (("synthetic", 1, 5000), ("real", 1, 15000), ("real", 0, 25000)):
+            rec_id = str(uuid4())
+            att_id = str(uuid4())
+            conn.execute(
+                """
+                INSERT INTO recommendations(
+                    id, session_id, puzzle_id, model_version_id, policy_version,
+                    feature_schema_version, feature_snapshot, predicted_probability, reason, created_at
+                ) VALUES (?, ?, ?, NULL, 'baseline-v1', 'features-v1', '{}', 0.5, 'fallback', ?)
+                """,
+                (rec_id, sid, pid, now_iso),
+            )
+            conn.execute(
+                """
+                INSERT INTO attempts(
+                    id, session_id, recommendation_id, puzzle_id, model_version_id,
+                    status, started_at, ended_at, duration_ms, hint_count, revision,
+                    current_fen, next_ply, label, source, consent_at_start
+                ) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, 0, 1, ?, 1, ?, ?, 1)
+                """,
+                (
+                    att_id,
+                    sid,
+                    rec_id,
+                    pid,
+                    "solved_no_hint" if label == 1 else "failed",
+                    now_iso,
+                    now_iso,
+                    dur,
+                    fen,
+                    label,
+                    src,
+                ),
+            )
+        conn.commit()
+        conn.close()
+
+        prog = self.client.get(f"/api/v1/learners/{user_id}/progress", headers=hdr).json()
+        self.assertEqual(prog["attempt_count"], 2)  # excludes synthetic
+        self.assertAlmostEqual(prog["no_hint_success_rate"], 0.5, places=4)
+        self.assertEqual(prog["median_duration_ms"], 20000)
+
     def test_full_pretest_and_posttest_lifecycle(self) -> None:
         d = self._create_learner("HocVienA", True).json()
         user_id = d["user"]["id"]
         hdr = {"Authorization": f"Bearer {d['profile_token']}"}
 
-        # Create pretest session
-        sess_res = self.client.post(
+        pre_sid = self.client.post(
             "/api/v1/sessions",
             json={"mode": "assessment_pre"},
             headers={**hdr, **_idem()},
-        )
-        self.assertEqual(sess_res.status_code, 201)
-        pre_sid = sess_res.json()["id"]
+        ).json()["id"]
 
         seen_pre_ids: list[str] = []
         solved_pre = 0
@@ -227,10 +372,11 @@ class TestTv1Api(unittest.TestCase):
             attempt = bundle["attempt"]
             rec = bundle["recommendation"]
 
-            # Public projections MUST NOT leak server-only fields
+            # Public projections MUST NOT leak server-only fields OR active themes
             self.assertNotIn("solution_uci", puzzle)
             self.assertNotIn("source_url", puzzle)
             self.assertNotIn("feature_snapshot", rec)
+            self.assertEqual(puzzle["themes"], [])
             seen_pre_ids.append(puzzle["id"])
 
             # Hint MUST be blocked with 409 in assessments
@@ -243,7 +389,6 @@ class TestTv1Api(unittest.TestCase):
             self.assertEqual(hint_res.json()["error"]["code"], "HINT_NOT_ALLOWED")
 
             if idx == 0:
-                # Illegal move -> 422, board stays unchanged
                 ill = self.client.post(
                     f"/api/v1/attempts/{attempt['id']}/moves",
                     json={"uci": "a1a8", "revision": attempt["revision"]},
@@ -252,14 +397,12 @@ class TestTv1Api(unittest.TestCase):
                 self.assertEqual(ill.status_code, 422)
                 self.assertEqual(ill.json()["error"]["code"], "ILLEGAL_MOVE")
 
-                # Reload recovers exact active attempt
                 recov = self.client.get(f"/api/v1/sessions/{pre_sid}", headers=hdr).json()
                 self.assertEqual(recov["active_attempt"]["id"], attempt["id"])
-                self.assertEqual(recov["active_attempt"]["revision"], 0)
+                self.assertEqual(recov["active_puzzle"]["themes"], [])
 
             sol = self.puzzle_map[puzzle["id"]]["solution_uci"]
             if idx == 1:
-                # Simulate 300s timeout on attempt 2
                 old_ts = (datetime.now(timezone.utc) - timedelta(seconds=305)).isoformat().replace("+00:00", "Z")
                 conn = sqlite3.connect(self.db_path)
                 conn.execute("UPDATE attempts SET started_at = ? WHERE id = ?", (old_ts, attempt["id"]))
@@ -269,8 +412,8 @@ class TestTv1Api(unittest.TestCase):
                 self.assertEqual(t_res.status_code, 200)
                 self.assertEqual(t_res.json()["status"], "timeout")
                 self.assertEqual(t_res.json()["label"], 0)
+                self.assertEqual(t_res.json()["terminal_themes"], self.puzzle_map[puzzle["id"]]["themes"])
             elif idx == 2:
-                # Submit legal WRONG move -> failed (label=0)
                 wrong_move = "a2a3" if puzzle["fen"].split()[1] == "w" else "a7a6"
                 mv_res = self.client.post(
                     f"/api/v1/attempts/{attempt['id']}/moves",
@@ -280,9 +423,8 @@ class TestTv1Api(unittest.TestCase):
                 self.assertEqual(mv_res.status_code, 200)
                 self.assertFalse(mv_res.json()["accepted"])
                 self.assertEqual(mv_res.json()["attempt"]["status"], "failed")
-                self.assertEqual(mv_res.json()["attempt"]["label"], 0)
+                self.assertEqual(mv_res.json()["terminal_themes"], self.puzzle_map[puzzle["id"]]["themes"])
             else:
-                # Solve full line (handles both 1-ply and 3-ply auto-reply)
                 cur_rev = attempt["revision"]
                 ply = 0
                 while ply < len(sol):
@@ -297,14 +439,14 @@ class TestTv1Api(unittest.TestCase):
                     cur_rev = body["attempt"]["revision"]
                     if ply + 1 < len(sol):
                         self.assertEqual(body["opponent_uci"], sol[ply + 1])
+                        self.assertNotIn("terminal_themes", body)
                         ply += 2
                     else:
                         self.assertEqual(body["attempt"]["status"], "solved_no_hint")
-                        self.assertEqual(body["attempt"]["label"], 1)
+                        self.assertEqual(body["terminal_themes"], self.puzzle_map[puzzle["id"]]["themes"])
                         solved_pre += 1
                         ply += 1
 
-        # 13th recommendation -> 409 CATALOG_EXHAUSTED
         exhausted = self.client.post(
             f"/api/v1/sessions/{pre_sid}/recommendations",
             headers={**hdr, **_idem()},
@@ -312,7 +454,11 @@ class TestTv1Api(unittest.TestCase):
         self.assertEqual(exhausted.status_code, 409)
         self.assertEqual(exhausted.json()["error"]["code"], "CATALOG_EXHAUSTED")
 
-        # Verify progress separates Pre/Post from Practice (practice metrics remain null / 0)
+        # Session theme_breakdown totals 4 per theme
+        pre_detail = self.client.get(f"/api/v1/sessions/{pre_sid}", headers=hdr).json()
+        self.assertEqual(sum(v["total"] for v in pre_detail["theme_breakdown"].values()), 12)
+        self.assertEqual(sum(v["solved"] for v in pre_detail["theme_breakdown"].values()), solved_pre)
+
         prog_pre = self.client.get(f"/api/v1/learners/{user_id}/progress", headers=hdr).json()
         self.assertEqual(prog_pre["attempt_count"], 0)
         self.assertIsNone(prog_pre["no_hint_success_rate"])
@@ -321,7 +467,7 @@ class TestTv1Api(unittest.TestCase):
         self.assertAlmostEqual(prog_pre["pretest_score"], round(solved_pre / 12, 4), places=4)
         self.assertIsNone(prog_pre["posttest_score"])
 
-        # Start posttest -> MUST serve opposite form with disjoint puzzle IDs & position_groups
+        # Posttest serves opposite form
         post_sid = self.client.post(
             "/api/v1/sessions",
             json={"mode": "assessment_post"},
@@ -336,7 +482,6 @@ class TestTv1Api(unittest.TestCase):
         pre_groups = {self.puzzle_map[pid]["position_group"] for pid in seen_pre_ids}
         self.assertNotIn(self.puzzle_map[post_pid]["position_group"], pre_groups)
 
-        # Solve first posttest item -> posttest_score becomes 1/12
         sol = self.puzzle_map[post_pid]["solution_uci"]
         self.client.post(
             f"/api/v1/attempts/{post_rec['attempt']['id']}/moves",

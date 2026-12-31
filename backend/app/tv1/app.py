@@ -11,7 +11,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .db import init_db
-from .routes import ApiError, error_response, router
+from .routes import (
+    ApiError,
+    error_response,
+    standalone_attempt_router,
+    tv1_core_router,
+)
 
 
 def create_app() -> FastAPI:
@@ -32,7 +37,7 @@ def create_app() -> FastAPI:
         ],
         allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+        allow_headers=["Authorization", "X-Profile-Token", "Content-Type", "Idempotency-Key"],
     )
 
     @app.exception_handler(ApiError)
@@ -67,7 +72,8 @@ def create_app() -> FastAPI:
             },
         )
 
-    app.include_router(router)
+    app.include_router(tv1_core_router)
+    app.include_router(standalone_attempt_router)
     return app
 
 

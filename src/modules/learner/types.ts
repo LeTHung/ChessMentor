@@ -29,12 +29,18 @@ export interface LearnerAuthResponse {
   profile_token: string;
 }
 
+export interface ThemeBreakdownItem {
+  solved: number;
+  total: number;
+}
+
 export interface SessionDetailResponse extends TrainingSession {
   active_attempt: Attempt | null;
   active_puzzle: PuzzlePublic | null;
   completed_count: number;
   total_count: number | null;
   form_code: "A" | "B" | null;
+  theme_breakdown?: Record<string, ThemeBreakdownItem> | null;
 }
 
 export interface RecommendationBundle {
@@ -48,6 +54,7 @@ export interface MoveResult {
   accepted: boolean;
   opponent_uci: string | null;
   last_san: string | null;
+  terminal_themes?: string[];
 }
 
 export interface ApiErrorEnvelope {

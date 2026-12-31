@@ -32,6 +32,7 @@ export function AssessmentScreen() {
   const [promotion, setPromotion] = useState<string | null>(null);
   const [uciInput, setUciInput] = useState("");
   const [lastMove, setLastMove] = useState<[string, string] | null>(null);
+  const [terminalThemes, setTerminalThemes] = useState<string[] | null>(null);
   const [boardVersion, setBoardVersion] = useState(0);
   const [completedAll, setCompletedAll] = useState(false);
   const [sessionSummary, setSessionSummary] = useState<{ pretest: number | null; posttest: number | null } | null>(null);
@@ -79,6 +80,7 @@ export function AssessmentScreen() {
         } else if (detail.active_attempt && detail.active_puzzle) {
           setAttempt(detail.active_attempt);
           setPuzzle(detail.active_puzzle);
+          setTerminalThemes(null);
           setCompletedAll(false);
           setStatusMsg("Đã khôi phục câu hỏi đang làm dở theo đồng hồ máy chủ.");
         } else {
@@ -155,6 +157,7 @@ export function AssessmentScreen() {
     setStatusMsg("");
     setCompletedAll(false);
     setLastMove(null);
+    setTerminalThemes(null);
     setPromotion(null);
     try {
       const created = await tv1Api.createSession(backendMode, profileToken, mode);
@@ -182,6 +185,7 @@ export function AssessmentScreen() {
     setError("");
     setPromotion(null);
     setLastMove(null);
+    setTerminalThemes(null);
     setUciInput("");
     try {
       const bundle = await tv1Api.recommendNext(backendMode, profileToken, session.id);
@@ -224,6 +228,9 @@ export function AssessmentScreen() {
       const res = await tv1Api.submitMove(backendMode, profileToken, attempt.id, uci, attempt.revision);
       setAttempt(res.attempt);
       setUciInput("");
+      if (res.terminal_themes) {
+        setTerminalThemes(res.terminal_themes);
+      }
       if (res.opponent_uci) {
         setLastMove([res.opponent_uci.slice(0, 2), res.opponent_uci.slice(2, 4)]);
       } else if (res.accepted) {
@@ -472,6 +479,27 @@ export function AssessmentScreen() {
               </div>
             </div>
           </div>
+          {session?.theme_breakdown && (
+            <table className="tv1-table" style={{ marginBottom: 16 }}>
+              <thead>
+                <tr>
+                  <th>Chủ đề chiến thuật</th>
+                  <th>Số câu đúng / tổng</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(["fork", "pin", "mate"] as const).map((t) => {
+                  const row = session.theme_breakdown?.[t] ?? { solved: 0, total: 0 };
+                  return (
+                    <tr key={t}>
+                      <td>{THEME_LABELS[t]}</td>
+                      <td><strong>{row.solved} / {row.total}</strong></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
           <div className="tv1-actions">
             <button type="button" className="tv1-btn tv1-btn-primary" onClick={() => setView("progress")}>
               Xem báo cáo tiến bộ
@@ -530,8 +558,13 @@ export function AssessmentScreen() {
                 </div>
                 {isTerminal && (
                   <div className="tv1-meta" style={{ marginTop: 8 }}>
-                    Kết quả: <strong>{attempt.status}</strong> · Nhãn: <strong>{attempt.label}</strong> · Chủ đề bài:{" "}
-                    <strong>{puzzle.themes.map((t) => THEME_LABELS[t] ?? t).join(", ")}</strong>
+                    Kết quả: <strong>{attempt.status}</strong> · Nhãn: <strong>{attempt.label}</strong>
+                    {terminalThemes && terminalThemes.length > 0 && (
+                      <>
+                        {" "}· Chủ đề bài:{" "}
+                        <strong>{terminalThemes.map((t) => THEME_LABELS[t] ?? t).join(", ")}</strong>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
