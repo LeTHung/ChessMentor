@@ -2,7 +2,7 @@
 
 **Dùng nguyên nền mã nguồn Chessany local, bổ sung khả năng học từ tương tác người dùng.** Ngày 19/11/2026 đã nhập 150 file được Git quản lý từ `../chessany`, commit `d98556f588706c3596b29e212bb3cfd978dfaa9d`. Giữ UI, bàn cờ, engine, chơi/phân tích, PGN/FEN, archive, openings và Android shell. Không xây lại ứng dụng từ đầu.
 
-**Trạng thái TV2** Đã có màn luyện, API FastAPI/SQLite, gợi ý, sự kiện và công cụ xuất dữ liệu. Bản chạy riêng dùng hồ sơ mẫu. Chưa tích hợp hồ sơ thật, mô hình đề xuất hoặc huấn luyện lại trong nhánh này. Chưa có kết quả thực nghiệm với người học.
+**Trạng thái TV2** Đã hoàn thiện phần TV2 (Lê Tiến Hưng): schema SQLite 17 bảng (WAL, FK, `busy_timeout`), kho 3.000 bài Lichess CC0 + 24 bài đối ứng A/B (`assessment_sets.json`), API `/api/v1/sessions*` & `/api/v1/attempts*` (`extra="forbid"`, idempotency, khóa `revision`, ẩn `themes`/lời giải khi `active`, gợi ý mức 1 ưu tiên chủ đề yếu, timeout 300s, hook `set_attempt_finalizer`), `src/shared/api/client.ts`, UI luyện tập (tự dừng Stockfish/Coach, Mentor Card, Quick Replies, nhập UCI bằng bàn phím, tóm tắt cuối buổi), export JSONL, `audit_dataset.py` và bộ test kiểm chứng TV2 (kèm đo độ trễ P95). Bản chạy riêng vẫn dùng hồ sơ mẫu; chưa tích hợp hồ sơ/đánh giá/tiến bộ của TV1, mô hình đề xuất/quản trị ML của TV3 và chưa có kết quả thực nghiệm với người học thật.
 
 Thử chức năng **Luyện giải bài cờ** của TV2 theo [hướng dẫn chạy](src/modules/training/README.md).
 

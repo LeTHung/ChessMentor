@@ -1,14 +1,49 @@
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { ChessgroundBoard } from "../../components/ChessgroundBoard";
+import { getEngine } from "../../engines/registry";
+import { useStore } from "../../store";
+import { apiFetch, ChessMentorApiError } from "../../shared/api/client";
+import "./TrainingScreen.css";
+
+interface RecommendationInfo {
+  predicted_probability: number;
+  reason: "weakness" | "explore" | "assessment" | "fallback";
+  model_version_id: string | null;
+  policy_version: string;
+}
+
+interface SessionSummary {
+  total_attempts: number;
+  solved_no_hint: number;
+  solved_with_hint: number;
+  failed: number;
+  abandoned: number;
+  timeout: number;
+  total_hints: number;
+  no_hint_rate: number | null;
+}
 
 interface Ticket {
   id: string;
-  puzzle: { fen: string; rating: number };
+  puzzle: { id?: string; fen: string; rating: number };
+  recommendation?: RecommendationInfo | null;
   explanation?: string;
+  used_fallback?: boolean;
+  completed_count?: number;
+  session_summary?: SessionSummary;
 }
 
-interface Attempt extends Ticket {
+interface AttemptFeedback {
+  themes?: string[];
+  solution_uci: string[];
+  theme_labels_vi: string[];
+  rating?: number;
+  rating_delta?: number | null;
+  rating_after?: number | null;
+}
+
+interface AttemptState extends Ticket {
   current_fen: string;
   revision: number;
   status: "timeout" | "active" | "solved_no_hint" | "solved_with_hint" | "abandoned" | "failed";
@@ -16,67 +51,186 @@ interface Attempt extends Ticket {
   hint_count: number;
   hint_content?: string;
   consent_at_start: boolean;
-  feedback?: { solution_uci: string[]; theme_labels_vi: string[] };
+  feedback?: AttemptFeedback;
 }
 
 export interface PracticeSource {
   token: string;
   sessionId?: string;
   assessment?: boolean;
+  learnerLabel?: string;
+  sessionTarget?: number;
+  mentorSummary?: string;
   load: (next: boolean) => Promise<Ticket | null>;
+  endSession?: () => Promise<SessionSummary | null>;
 }
 
-async function request<T>(path: string, token?: string, body?: object): Promise<T> {
-  const response = await fetch(path, {
-    method: body ? "POST" : "GET",
-    headers: {
-      ...(token ? { "X-Profile-Token": token } : {}),
-      ...(body ? { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() } : {}),
-    },
-    body: JSON.stringify(body),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message || data.detail || "Không tải được lượt luyện.");
-  return data;
+const REASON_LABELS_VI: Record<string, string> = {
+  weakness: "Ưu tiên chủ đề yếu (80%)",
+  explore: "Khám phá chủ đề ít luyện (20%)",
+  assessment: "Đề kiểm tra cố định",
+  fallback: "Dự phòng Elo Baseline",
+};
+
+function fmtTimer(sec: number): string {
+  const s = Math.max(0, sec);
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+function statusMessage(status: AttemptState["status"]): string {
+  switch (status) {
+    case "solved_no_hint":
+      return "[Đạt] Tự giải đúng toàn bộ chuỗi lời giải (nhãn y = 1).";
+    case "solved_with_hint":
+      return "[Hoàn thành có gợi ý] Đã giải đúng sau khi dùng gợi ý (nhãn y = 0).";
+    case "failed":
+      return "[Chưa đúng phương án] Nước đi hợp lệ theo luật cờ nhưng chưa khớp phương án chuẩn của bài (nhãn y = 0).";
+    case "abandoned":
+      return "[Đã bỏ bài] Lượt luyện đã kết thúc theo yêu cầu (nhãn y = 0).";
+    case "timeout":
+      return "[Hết giờ] Đã quá hạn 300 giây theo đồng hồ máy chủ (nhãn y = 0).";
+    default:
+      return "Tìm nước đi tốt nhất theo thế cờ trên bàn.";
+  }
 }
 
 /** Bind the board to a session opened by the learner or assessment module. */
-export function sessionSource(token: string, sessionId: string, assessment = false): PracticeSource {
+export function sessionSource(
+  token: string,
+  sessionId: string,
+  assessment = false,
+  options?: Pick<PracticeSource, "learnerLabel" | "sessionTarget" | "mentorSummary">,
+): PracticeSource {
   const path = "/api/v1/sessions/" + encodeURIComponent(sessionId);
-  type Bundle = { attempt: { id: string }; puzzle: Ticket["puzzle"]; explanation?: string };
+  type Bundle = {
+    attempt: { id: string };
+    puzzle: Ticket["puzzle"];
+    recommendation?: RecommendationInfo | null;
+    explanation?: string;
+    used_fallback?: boolean;
+  };
+  type SessionPayload = {
+    active_attempt: Bundle | null;
+    completed_count?: number;
+    session_summary?: SessionSummary;
+  };
   return {
-    token, sessionId, assessment,
+    token,
+    sessionId,
+    assessment,
+    learnerLabel: options?.learnerLabel,
+    sessionTarget: options?.sessionTarget ?? (assessment ? 12 : 15),
+    mentorSummary: options?.mentorSummary,
     async load(next) {
-      const bundle = next
-        ? await request<Bundle>(path + "/recommendations", token, {})
-        : (await request<{ active_attempt: Bundle | null }>(path, token)).active_attempt;
-      return bundle && { id: bundle.attempt.id, puzzle: bundle.puzzle, explanation: bundle.explanation };
+      if (next) {
+        const bundle = await apiFetch<Bundle>(path + "/recommendations", {
+          method: "POST",
+          auth: "profile",
+          token,
+          body: {},
+        });
+        return {
+          id: bundle.attempt.id,
+          puzzle: bundle.puzzle,
+          recommendation: bundle.recommendation,
+          explanation: bundle.explanation,
+          used_fallback: bundle.used_fallback ?? (bundle.recommendation?.model_version_id === null),
+        };
+      }
+      const data = await apiFetch<SessionPayload>(path, { auth: "profile", token });
+      const bundle = data.active_attempt;
+      return bundle
+        ? {
+            id: bundle.attempt.id,
+            puzzle: bundle.puzzle,
+            recommendation: bundle.recommendation,
+            explanation: bundle.explanation,
+            used_fallback: bundle.used_fallback ?? (bundle.recommendation?.model_version_id === null),
+            completed_count: data.completed_count,
+            session_summary: data.session_summary,
+          }
+        : null;
+    },
+    async endSession() {
+      const res = await apiFetch<{ session_summary?: SessionSummary }>(path + "/end", {
+        method: "POST",
+        auth: "profile",
+        token,
+        body: {},
+      });
+      return res.session_summary ?? null;
     },
   };
 }
 
 const demo: PracticeSource = {
   token: "tv2-local-demo",
-  load: next => request<Ticket | null>("/api/demo/training" + (next ? "/next" : ""), undefined, next ? {} : undefined),
+  learnerLabel: "Hồ sơ mẫu (không dùng huấn luyện)",
+  sessionTarget: 15,
+  load: (next) =>
+    apiFetch<Ticket | null>("/api/demo/training" + (next ? "/next" : ""), {
+      method: next ? "POST" : "GET",
+      body: next ? {} : undefined,
+      auth: "none",
+    }),
+  endSession: async () => {
+    const res = await apiFetch<{ session_summary?: SessionSummary }>("/api/demo/training/end", {
+      method: "POST",
+      body: {},
+      auth: "none",
+    });
+    return res.session_summary ?? null;
+  },
 };
 
 export function TrainingScreen({ source = demo }: { source?: PracticeSource }) {
-  return <Practice key={source.sessionId + ":" + source.token} source={source} />;
+  return <Practice key={(source.sessionId ?? "demo") + ":" + source.token} source={source} />;
 }
 
 function Practice({ source }: { source: PracticeSource }) {
-  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [attempt, setAttempt] = useState<AttemptState | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(true);
   const [promotion, setPromotion] = useState<string | null>(null);
+  const [lastMove, setLastMove] = useState<[string, string] | null>(null);
+  const [uciInput, setUciInput] = useState("");
+  const [quickReply, setQuickReply] = useState<string | null>(null);
+  const [completedCount, setCompletedCount] = useState(0);
+  const [endedSummary, setEndedSummary] = useState<SessionSummary | null>(null);
   const [boardVersion, setBoardVersion] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const pending = useRef(false);
 
+  const sessionTarget = source.sessionTarget ?? (source.assessment ? 12 : 15);
+
+  // Stop any background Stockfish/Coach search when entering practice or assessment.
+  useEffect(() => {
+    try {
+      getEngine(useStore.getState().engineId).stop();
+    } catch {
+      /* engine may not be initialized yet */
+    }
+  }, []);
+
   async function refresh(ticket: Ticket) {
-    const state = await request<Attempt>("/api/v1/attempts/" + ticket.id, source.token);
-    setAttempt({ ...state, puzzle: ticket.puzzle, explanation: ticket.explanation });
+    const state = await apiFetch<AttemptState>("/api/v1/attempts/" + ticket.id, {
+      auth: "profile",
+      token: source.token,
+    });
+    setAttempt({
+      ...state,
+      puzzle: ticket.puzzle,
+      recommendation: ticket.recommendation ?? state.recommendation,
+      explanation: ticket.explanation ?? state.explanation,
+      used_fallback: ticket.used_fallback ?? state.used_fallback,
+    });
     setSeconds(state.remaining_seconds ?? 0);
+    if (typeof ticket.completed_count === "number") {
+      setCompletedCount(ticket.completed_count);
+    }
   }
 
   async function run(action?: string, payload?: object) {
@@ -84,26 +238,104 @@ function Practice({ source }: { source: PracticeSource }) {
     pending.current = true;
     setBusy(true);
     setError("");
+    setNotice("");
     setPromotion(null);
     try {
       if (attempt && action && action !== "next") {
-        await request("/api/v1/attempts/" + attempt.id + "/" + action, source.token,
-          { ...payload, revision: attempt.revision });
+        const res = await apiFetch<{
+          attempt?: AttemptState;
+          accepted?: boolean;
+          opponent_uci?: string | null;
+          feedback?: AttemptFeedback;
+        }>("/api/v1/attempts/" + attempt.id + "/" + action, {
+          method: "POST",
+          auth: "profile",
+          token: source.token,
+          body: { ...payload, revision: attempt.revision },
+        });
+        if (action === "moves" && res.accepted && res.opponent_uci && res.opponent_uci.length >= 4) {
+          setLastMove([res.opponent_uci.slice(0, 2), res.opponent_uci.slice(2, 4)]);
+        } else if (action === "moves" && res.accepted && payload && "uci" in payload) {
+          const uci = String((payload as { uci: string }).uci);
+          if (uci.length >= 4) setLastMove([uci.slice(0, 2), uci.slice(2, 4)]);
+        }
+        const prevStatus = attempt.status;
         await refresh(attempt);
+        if (res.attempt && res.attempt.status !== "active" && prevStatus === "active") {
+          setCompletedCount((c) => c + 1);
+        } else if (action === "finish" && prevStatus === "active") {
+          setCompletedCount((c) => c + 1);
+        }
       } else {
-        const ticket = action === "next" ? await source.load(true) : attempt ?? await source.load(false);
-        if (ticket) await refresh(ticket);
+        setEndedSummary(null);
+        setQuickReply(null);
+        setLastMove(null);
+        setUciInput("");
+        const ticket = action === "next" ? await source.load(true) : attempt ?? (await source.load(false));
+        if (ticket) {
+          await refresh(ticket);
+        }
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể kết nối máy chủ.");
+      if (cause instanceof ChessMentorApiError) {
+        if (cause.code === "REVISION_CONFLICT" && attempt) {
+          setNotice("Trạng thái bàn cờ vừa được cập nhật ở tab khác. Đã tải lại bản mới nhất.");
+          try {
+            await refresh(attempt);
+          } catch {
+            setError(cause.message);
+          }
+        } else if (cause.code === "CATALOG_EXHAUSTED") {
+          setError("Kho bài tập đủ điều kiện đã hết. Vui lòng liên hệ người phụ trách bổ sung kho bài.");
+        } else {
+          setError(cause.message);
+        }
+      } else {
+        setError(cause instanceof Error ? cause.message : "Không thể kết nối máy chủ.");
+      }
     } finally {
-      setBoardVersion(v => v + 1);
+      setBoardVersion((v) => v + 1);
       setBusy(false);
       pending.current = false;
     }
   }
 
-  useEffect(() => { void run(); }, []);
+  async function handleEndSession() {
+    if (!source.endSession || pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const summary = await source.endSession();
+      setAttempt(null);
+      setLastMove(null);
+      setPromotion(null);
+      setQuickReply(null);
+      setEndedSummary(
+        summary ?? {
+          total_attempts: completedCount,
+          solved_no_hint: 0,
+          solved_with_hint: 0,
+          failed: 0,
+          abandoned: 0,
+          timeout: 0,
+          total_hints: 0,
+          no_hint_rate: null,
+        },
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không thể kết thúc phiên luyện.");
+    } finally {
+      setBusy(false);
+      pending.current = false;
+    }
+  }
+
+  useEffect(() => {
+    void run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (attempt?.status !== "active") return;
@@ -121,14 +353,20 @@ function Practice({ source }: { source: PracticeSource }) {
     if (attempt?.status !== "active" || seconds || busy || error) return;
     const timer = window.setTimeout(() => void run(), 150);
     return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt, seconds, busy, error]);
 
   useEffect(() => {
     if (!attempt?.consent_at_start || source.assessment || attempt.status !== "active") return;
     const notify = (event: Event) => {
-      void request("/api/v1/attempts/" + attempt.id + "/events", source.token, {
-        id: crypto.randomUUID(), event_type: event.type, client_at: new Date().toISOString(),
-      }).catch(() => { /* Optional focus events must not block play. */ });
+      void apiFetch("/api/v1/attempts/" + attempt.id + "/events", {
+        method: "POST",
+        auth: "profile",
+        token: source.token,
+        body: { id: crypto.randomUUID(), event_type: event.type, client_at: new Date().toISOString() },
+      }).catch(() => {
+        /* Optional focus/blur telemetry must not block play. */
+      });
     };
     window.addEventListener("focus", notify);
     window.addEventListener("blur", notify);
@@ -138,8 +376,21 @@ function Practice({ source }: { source: PracticeSource }) {
     };
   }, [attempt, source]);
 
-  function submit(uci: string) {
-    if (attempt?.status === "active" && seconds) void run("moves", { uci });
+  function submitMove(uci: string) {
+    if (attempt?.status === "active" && seconds > 0) {
+      setUciInput("");
+      void run("moves", { uci: uci.trim().toLowerCase() });
+    }
+  }
+
+  function handleUciSubmit(event: FormEvent) {
+    event.preventDefault();
+    const cleaned = uciInput.trim().toLowerCase();
+    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(cleaned)) {
+      setError("Định dạng UCI không hợp lệ. Ví dụ: e2e4 hoặc a7a8q.");
+      return;
+    }
+    submitMove(cleaned);
   }
 
   const color = attempt?.puzzle.fen.split(" ")[1] === "b" ? "black" : "white";
@@ -152,46 +403,297 @@ function Practice({ source }: { source: PracticeSource }) {
       setBoardVersion((version) => version + 1);
       return;
     }
-    void submit(uci);
+    submitMove(uci);
   }
 
+  const rec = attempt?.recommendation;
+  const probPct = rec ? Math.round(rec.predicted_probability * 100) : null;
+  const isActive = attempt?.status === "active";
+  const displayIndex = attempt ? Math.min(sessionTarget, completedCount + (isActive ? 1 : 0)) : completedCount;
+
   return (
-    <section>
-      {source === demo && <p>Luyện thử với hồ sơ mẫu. Kết quả không dùng để huấn luyện.</p>}
-      {attempt && (
-        <>
-          <p>Độ khó {attempt.puzzle.rating} · {color === "white" ? "Trắng" : "Đen"}</p>
-          {attempt.status === "active" && <p>Thời gian còn lại: {seconds} giây</p>}
-          {attempt.explanation && !source.assessment && <p>{attempt.explanation}</p>}
-          <ChessgroundBoard key={boardVersion} fen={attempt.current_fen} orientation={color}
-            movableColor={!busy && seconds > 0 && !promotion && !error && attempt.status === "active" ? color : undefined}
-            onMove={onMove} />
-          {attempt.status === "active" && (
-            <div>
-              {!source.assessment && <button disabled={busy || !seconds || !!attempt.hint_count}
-                onClick={() => void run("hints", { level: 1 })}>Gợi ý ({1 - attempt.hint_count}/1)</button>}
-              <button disabled={busy || !seconds} onClick={() => void run("finish", { reason: "abandoned" })}>Bỏ bài</button>
-              {attempt.hint_content && <p>{attempt.hint_content}</p>}
-            </div>
+    <section className="cm-train-page" aria-label={source.assessment ? "Kiểm tra đánh giá" : "Luyện giải chiến thuật"}>
+      <div className="cm-train-topbar">
+        <div className="cm-train-badges">
+          <span className={`cm-train-badge${source === demo ? " warn" : " accent"}`}>
+            {source.learnerLabel ?? (source === demo ? "Hồ sơ mẫu — Không dùng huấn luyện" : "Hồ sơ học viên")}
+          </span>
+          <span className="cm-train-badge">Stockfish/Coach: Tạm tắt</span>
+          {!source.assessment && (
+            <span className="cm-train-badge">
+              {attempt?.used_fallback || rec?.model_version_id == null
+                ? "Dự phòng: Elo Baseline"
+                : "Mô hình: Logistic Regression L2"}
+            </span>
           )}
-          {attempt.feedback && <p>{attempt.feedback.theme_labels_vi.join(", ")} · Lời giải: {attempt.feedback.solution_uci.join(" → ")}</p>}
-          <p role="status">{attempt.status === "solved_with_hint" ? "Giải đúng với gợi ý." :
-            attempt.status === "abandoned" ? "Đã bỏ bài." : attempt.status === "solved_no_hint" ? "Giải đúng. Đã lưu lượt luyện." :
-            attempt.status === "timeout" ? "Đã hết thời gian. Đã lưu lượt luyện." :
-            attempt.status === "failed" ? "Nước đi chưa đúng lời giải. Đã lưu lượt luyện." : "Tìm nước đi tốt nhất."}</p>
-        </>
+          {source.assessment && <span className="cm-train-badge warn">Chế độ thi nghiêm ngặt — Gợi ý đã khóa</span>}
+        </div>
+        {source.endSession && !endedSummary && (
+          <button className="cm-train-btn small" disabled={busy} onClick={() => void handleEndSession()}>
+            Kết thúc phiên
+          </button>
+        )}
+      </div>
+
+      {!source.assessment && !endedSummary && (
+        <div className="cm-train-mentor">
+          <div className="cm-train-mentor-left">
+            <div className="cm-train-avatar" aria-hidden="true">M</div>
+            <div>
+              <div className="cm-train-mentor-title">
+                Mentor Card — {source.mentorSummary ?? "Luyện chiến thuật thích nghi (fork, pin, mate)"}
+              </div>
+              <div className="cm-train-mentor-sub">
+                Nhịp gợi ý: {sessionTarget} bài/buổi · Tên đòn chiến thuật được ẩn trước khi nộp bài.
+              </div>
+            </div>
+          </div>
+          <span className="cm-train-badge accent">
+            Bài {displayIndex} / {sessionTarget}
+          </span>
+        </div>
       )}
-      {promotion && seconds > 0 && <div aria-label="Chọn quân phong cấp">
-        {["q", "r", "b", "n"].map((piece, index) => (
-          <button key={piece} onClick={() => void submit(promotion + piece)}>{["Hậu", "Xe", "Tượng", "Mã"][index]}</button>
-        ))}
-        <button onClick={() => setPromotion(null)}>Hủy</button>
-      </div>}
-      {error && <p role="alert">{error} <button onClick={() => void run()}>Tải lại lượt</button></p>}
-      {(!attempt || attempt.status !== "active") && (
-        <button disabled={busy || Boolean(error)} onClick={() => void run("next")}>
-          {attempt ? "Bài tiếp theo" : "Mở bài đầu tiên"}
-        </button>
+
+      {endedSummary && (
+        <div className="cm-train-card" role="status">
+          <h3>Tóm tắt cuối buổi luyện</h3>
+          <div className="cm-train-summary-grid">
+            <div className="cm-train-kpi">
+              <div className="cm-train-kpi-label">Tổng số bài</div>
+              <div className="cm-train-kpi-val">{endedSummary.total_attempts}</div>
+            </div>
+            <div className="cm-train-kpi">
+              <div className="cm-train-kpi-label">Tự giải không gợi ý</div>
+              <div className="cm-train-kpi-val">{endedSummary.solved_no_hint}</div>
+            </div>
+            <div className="cm-train-kpi">
+              <div className="cm-train-kpi-label">Tỷ lệ tự giải</div>
+              <div className="cm-train-kpi-val">
+                {endedSummary.no_hint_rate === null ? "—" : `${Math.round(endedSummary.no_hint_rate * 100)}%`}
+              </div>
+            </div>
+            <div className="cm-train-kpi">
+              <div className="cm-train-kpi-label">Gợi ý đã dùng</div>
+              <div className="cm-train-kpi-val">{endedSummary.total_hints}</div>
+            </div>
+          </div>
+          <div className="cm-train-btn-row">
+            <button className="cm-train-btn primary" disabled={busy} onClick={() => void run("next")}>
+              Bắt đầu phiên luyện mới
+            </button>
+          </div>
+        </div>
+      )}
+
+      {notice && <p className="cm-train-well" role="status">{notice}</p>}
+      {error && (
+        <p className="cm-train-well alert" role="alert">
+          {error}{" "}
+          <button className="cm-train-btn small" onClick={() => void run()}>
+            Tải lại lượt
+          </button>
+        </p>
+      )}
+
+      {!endedSummary && attempt && (
+        <div className="cm-train-grid">
+          <div className="cm-train-board-col">
+            <div className="cm-train-meta-row">
+              <span>
+                <strong>{color === "white" ? "Lượt Trắng đi" : "Lượt Đen đi"}</strong> · Độ khó {attempt.puzzle.rating} · Rev {attempt.revision}
+              </span>
+              {isActive && (
+                <span className={`cm-train-timer${seconds <= 30 ? " urgent" : ""}`} aria-live="polite">
+                  Hạn: {fmtTimer(seconds)}
+                </span>
+              )}
+            </div>
+
+            <ChessgroundBoard
+              key={boardVersion}
+              fen={attempt.current_fen}
+              orientation={color}
+              lastMove={lastMove}
+              movableColor={!busy && seconds > 0 && !promotion && !error && isActive ? color : undefined}
+              onMove={onMove}
+            />
+
+            {promotion && seconds > 0 && (
+              <div className="cm-train-card" aria-label="Chọn quân phong cấp">
+                <h3>Chọn quân phong cấp</h3>
+                <div className="cm-train-btn-row">
+                  {["q", "r", "b", "n"].map((piece, index) => (
+                    <button key={piece} className="cm-train-btn small primary" onClick={() => submitMove(promotion + piece)}>
+                      {["Hậu", "Xe", "Tượng", "Mã"][index]}
+                    </button>
+                  ))}
+                  <button className="cm-train-btn small" onClick={() => setPromotion(null)}>
+                    Hủy
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {isActive && (
+              <form className="cm-train-uci-form" onSubmit={handleUciSubmit}>
+                <label htmlFor="cm-uci-input" className="cm-train-muted">
+                  Nước đi (UCI):
+                </label>
+                <input
+                  id="cm-uci-input"
+                  className="cm-train-input"
+                  value={uciInput}
+                  onChange={(e) => setUciInput(e.target.value)}
+                  placeholder="vd: e2e4"
+                  disabled={busy || !seconds}
+                  autoComplete="off"
+                />
+                <button className="cm-train-btn small" type="submit" disabled={busy || !seconds || !uciInput.trim()}>
+                  Gửi
+                </button>
+              </form>
+            )}
+          </div>
+
+          <div className="cm-train-side">
+            {!source.assessment && (
+              <div className="cm-train-card">
+                <h3>Đề xuất AI (Trước khi giải)</h3>
+                {probPct !== null && (
+                  <div className="cm-train-prob">
+                    <span className="cm-train-prob-num">{probPct}%</span>
+                    <span className="cm-train-muted">xác suất tự giải không gợi ý</span>
+                  </div>
+                )}
+                <p className="cm-train-muted">
+                  Lý do chọn bài: <strong>{rec ? REASON_LABELS_VI[rec.reason] ?? rec.reason : "Dự phòng Elo Baseline"}</strong>.
+                  Tên đòn chiến thuật: <strong>Ẩn cho đến khi kết thúc</strong>.
+                </p>
+                {isActive && (
+                  <div className="cm-train-btn-row">
+                    <button
+                      className="cm-train-btn small"
+                      disabled={busy || !seconds || Boolean(attempt.hint_count)}
+                      onClick={() => void run("hints", { level: 1 })}
+                    >
+                      Gợi ý chủ đề ({1 - attempt.hint_count}/1)
+                    </button>
+                    <button
+                      className="cm-train-btn small"
+                      disabled={busy || !seconds}
+                      onClick={() => void run("finish", { reason: "abandoned" })}
+                    >
+                      Bỏ bài
+                    </button>
+                  </div>
+                )}
+                {attempt.hint_content && <div className="cm-train-well">{attempt.hint_content}</div>}
+              </div>
+            )}
+
+            {source.assessment && isActive && (
+              <div className="cm-train-card">
+                <h3>Quy tắc bài kiểm tra ({displayIndex} / {sessionTarget})</h3>
+                <p className="cm-train-muted">
+                  Stockfish, Coach, xác suất dự đoán AI và gợi ý đều bị khóa trong suốt bài đánh giá.
+                </p>
+                <div className="cm-train-btn-row">
+                  <button className="cm-train-btn small" disabled>
+                    Gợi ý (Khóa — 409)
+                  </button>
+                  <button
+                    className="cm-train-btn small"
+                    disabled={busy || !seconds}
+                    onClick={() => void run("finish", { reason: "abandoned" })}
+                  >
+                    Bỏ qua câu này
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="cm-train-card">
+              <h3>{source.assessment ? "Trạng thái câu hiện tại" : "Phản hồi sau khi nộp bài"}</h3>
+              <p className="cm-train-well" role="status">
+                {statusMessage(attempt.status)}
+              </p>
+              {!isActive && attempt.feedback && (
+                <div className="cm-train-muted">
+                  <div>
+                    Chủ đề: <strong>{attempt.feedback.theme_labels_vi.join(", ")}</strong>
+                  </div>
+                  <div>
+                    Lời giải chuẩn: <span className="cm-train-mono">{attempt.feedback.solution_uci.join(" → ")}</span>
+                  </div>
+                  {attempt.feedback.rating_delta != null && (
+                    <div>
+                      Biến thiên Elo nội bộ:{" "}
+                      <strong>
+                        {attempt.feedback.rating_delta >= 0 ? "+" : ""}
+                        {attempt.feedback.rating_delta.toFixed(2)}
+                      </strong>
+                      {attempt.feedback.rating_after != null ? ` → ${attempt.feedback.rating_after.toFixed(1)}` : ""}
+                    </div>
+                  )}
+                </div>
+              )}
+              {!isActive && (
+                <div className="cm-train-btn-row">
+                  <button className="cm-train-btn primary" disabled={busy || Boolean(error)} onClick={() => void run("next")}>
+                    {source.assessment ? "Câu tiếp theo" : "Bài tiếp theo"}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {!source.assessment && (
+              <div className="cm-train-card">
+                <h3>Trợ lý Quick Replies (Không nhập chữ tự do)</h3>
+                <div className="cm-train-btn-row">
+                  <button
+                    className="cm-train-btn small"
+                    onClick={() =>
+                      setQuickReply(
+                        source.mentorSummary
+                          ? `Trọng tâm buổi hôm nay: ${source.mentorSummary}. Mục tiêu gợi ý: ${sessionTarget} bài/buổi.`
+                          : `Phiên luyện tập hiện tại: hoàn thành ${completedCount}/${sessionTarget} bài trên 3 chủ đề fork, pin, mate.`,
+                      )
+                    }
+                  >
+                    Hôm nay học gì?
+                  </button>
+                  <button
+                    className="cm-train-btn small"
+                    onClick={() =>
+                      setQuickReply(
+                        attempt.explanation ??
+                          (probPct !== null
+                            ? `Bài có xác suất tự giải ước lượng ${probPct}% (${rec ? REASON_LABELS_VI[rec.reason] ?? rec.reason : "baseline"}).`
+                            : "Chọn bài theo chính sách phiên hiện tại."),
+                      )
+                    }
+                  >
+                    Tại sao giao bài này?
+                  </button>
+                </div>
+                {quickReply && <div className="cm-train-well">{quickReply}</div>}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!endedSummary && !attempt && (
+        <div className="cm-train-card">
+          <p className="cm-train-muted">
+            {busy ? "Đang chuẩn bị bàn cờ luyện tập..." : "Chưa có lượt làm bài đang mở. Bấm nút bên dưới để bắt đầu."}
+          </p>
+          <div className="cm-train-btn-row">
+            <button className="cm-train-btn primary" disabled={busy || Boolean(error)} onClick={() => void run("next")}>
+              {source.assessment ? "Bắt đầu câu đầu tiên" : "Mở bài đầu tiên"}
+            </button>
+          </div>
+        </div>
       )}
     </section>
   );

@@ -12,7 +12,76 @@ import chess
 import zstandard
 
 URL = "https://database.lichess.org/lichess_db_puzzle.csv.zst"
-TARGET = Path(__file__).resolve().parents[2] / "backend/app/puzzles.json"
+BACKEND_APP = Path(__file__).resolve().parents[2] / "backend/app"
+TARGET = BACKEND_APP / "puzzles.json"
+ASSESSMENT_TARGET = BACKEND_APP / "assessment_sets.json"
+THEMES = ("fork", "pin", "mate")
+
+
+def build_assessment_sets(sample):
+    """Select 24 matched puzzles: Form A (4 fork, 4 pin, 4 mate) and Form B (4 fork, 4 pin, 4 mate)."""
+    used_ids = set()
+    used_groups = set()
+    form_a = []
+    form_b = []
+
+    for theme in THEMES:
+        candidates = [
+            p for p in sample
+            if theme in p["themes"]
+            and p["id"] not in used_ids
+            and p["position_group"] not in used_groups
+        ]
+        # Prefer single-theme puzzles closest to median rating ~1300
+        candidates.sort(key=lambda p: (len(p["themes"]), abs(p["rating"] - 1300), p["id"]))
+        selected = candidates[:8]
+        if len(selected) < 8:
+            raise ValueError(f"Not enough distinct puzzles for assessment theme '{theme}': found {len(selected)}, need 8")
+        # Alternate pairs sorted by rating and solution length so Form A and B match closely
+        selected.sort(key=lambda p: (p["rating"], len(p["solution_uci"]), p["id"]))
+        for idx, p in enumerate(selected):
+            used_ids.add(p["id"])
+            used_groups.add(p["position_group"])
+            entry = {
+                "form_code": "A" if idx % 2 == 0 else "B",
+                "puzzle_id": p["id"],
+                "primary_theme": theme,
+                "rating": int(p["rating"]),
+                "solution_plies": len(p["solution_uci"]),
+            }
+            if entry["form_code"] == "A":
+                form_a.append(entry)
+            else:
+                form_b.append(entry)
+
+    for form in (form_a, form_b):
+        for order, item in enumerate(form, 1):
+            item["position_order"] = order
+
+    mean_a = sum(x["rating"] for x in form_a) / len(form_a)
+    mean_b = sum(x["rating"] for x in form_b) / len(form_b)
+    plies_a = sum(x["solution_plies"] for x in form_a) / len(form_a)
+    plies_b = sum(x["solution_plies"] for x in form_b) / len(form_b)
+    return {
+        "A": form_a,
+        "B": form_b,
+        "summary": {
+            "count_A": len(form_a),
+            "count_B": len(form_b),
+            "mean_rating_A": round(mean_a, 1),
+            "mean_rating_B": round(mean_b, 1),
+            "rating_diff": round(abs(mean_a - mean_b), 1),
+            "mean_plies_A": round(plies_a, 2),
+            "mean_plies_B": round(plies_b, 2),
+        },
+    }
+
+
+def write_assessment_sets(sample):
+    assessment = build_assessment_sets(sample)
+    content = json.dumps(assessment, ensure_ascii=False, indent=2) + "\n"
+    ASSESSMENT_TARGET.write_bytes(content.encode("utf-8"))
+    return assessment
 
 def puzzles(rows):
     seen, ids, positions, games = set(), set(), set(), set()
@@ -50,7 +119,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, help="Local CSV.zst instead of downloading")
     parser.add_argument("--count", type=int, default=3000)
+    parser.add_argument("--assessment-only", action="store_true",
+                        help="Build matched Form A/B assessment sets from existing puzzles.json")
     args = parser.parse_args()
+    if args.assessment_only:
+        if not TARGET.exists():
+            raise SystemExit(f"Missing catalog: {TARGET}")
+        sample = json.loads(TARGET.read_text(encoding="utf-8"))
+        assessment = write_assessment_sets(sample)
+        print(f"Assessment sets saved to {ASSESSMENT_TARGET}: {assessment['summary']}")
+        return
     if args.count < 1:
         parser.error("count must be positive")
     counts, sample = Counter(), []
@@ -73,12 +151,14 @@ def main():
     if len(sample) != args.count:
         raise SystemExit("Not enough unique puzzles for each topic")
     content = "[\n" + ",\n".join(json.dumps(p) for p in sample) + "\n]\n"
-    TARGET.write_bytes(content.encode())
+    TARGET.write_bytes(content.encode("utf-8"))
     manifest = dict(origin=origin, license="CC0", header=header,
                     imported_at=datetime.now(timezone.utc).isoformat(),
-                    catalog_sha256=hashlib.sha256(content.encode()).hexdigest(),
+                    catalog_sha256=hashlib.sha256(content.encode("utf-8")).hexdigest(),
                     primary_counts=counts, count=len(sample))
-    TARGET.with_suffix(".manifest.json").write_bytes((json.dumps(manifest, indent=2) + "\n").encode())
+    TARGET.with_suffix(".manifest.json").write_bytes((json.dumps(manifest, indent=2) + "\n").encode("utf-8"))
+    assessment = write_assessment_sets(sample)
+    print(f"Assessment sets saved to {ASSESSMENT_TARGET}: {assessment['summary']}")
 
 
 if __name__ == "__main__":
