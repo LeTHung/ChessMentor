@@ -14,10 +14,12 @@ import { BoardEditorScreen } from "./screens/BoardEditorScreen";
 import { ArchiveScreen } from "./screens/ArchiveScreen";
 import { OpeningsScreen } from "./screens/OpeningsScreen";
 import { TrainingScreen } from "./modules/training/TrainingScreen";
+import { AdminMLScreen } from "./modules/admin/AdminMLScreen";
 
 // Eyebrow + title shown in the header, per view.
 const HEADERS: Record<string, [string, string]> = {
   training: ["ChessMentor", "Luyện giải bài cờ"],
+  admin: ["ChessMentor ML", "Quản trị mô hình & Gate"],
   play: ["Live Game", "Play Chess"],
   analyzeGame: ["Review", "Analyze Game"],
   boardEditor: ["Setup", "Board Editor"],
@@ -104,6 +106,7 @@ export default function App() {
               {view === "archive" && <ArchiveScreen />}
               {view === "openings" && <OpeningsScreen />}
               {view === "training" && <TrainingScreen />}
+              {view === "admin" && <AdminMLScreen />}
             </div>
           )}
         </div>

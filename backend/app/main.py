@@ -13,7 +13,10 @@ from .attempts import (
     public_puzzle,
     register_error_handlers,
     router as attempts_router,
+    set_attempt_finalizer,
 )
+from .ml.features import apply_attempt_to_profile
+from .ml_routes import router as ml_router
 from .sessions import router as sessions_router, session_summary
 from .storage import hash_token, init_db, transaction, utc_now
 
@@ -51,6 +54,7 @@ def _ensure_demo_rows(db) -> None:
 @asynccontextmanager
 async def lifespan(_app):
     init_db()
+    set_attempt_finalizer(apply_attempt_to_profile)
     with transaction() as db:
         _ensure_demo_rows(db)
     yield
@@ -60,6 +64,7 @@ app = FastAPI(title="ChessMentor Training", lifespan=lifespan)
 register_error_handlers(app)
 app.include_router(sessions_router)
 app.include_router(attempts_router)
+app.include_router(ml_router)
 
 
 def _demo_probability(db, rating: int) -> float:
