@@ -1,10 +1,11 @@
-"""TV2 standalone host. A full application can mount sessions.router and attempts.router directly."""
+"""Unified ChessMentor FastAPI host mounting TV1, TV2, and TV3 routers (18/18 v1 routes + 2 admin helpers)."""
 from contextlib import asynccontextmanager
 import json
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 
 from .attempts import (
     _finalize_attempt,
@@ -19,6 +20,12 @@ from .ml.features import apply_attempt_to_profile
 from .ml_routes import router as ml_router
 from .sessions import router as sessions_router, session_summary
 from .storage import hash_token, init_db, transaction, utc_now
+from .tv1.db import get_device_token
+from .tv1.routes import (
+    ApiError as Tv1ApiError,
+    error_response as tv1_error_response,
+    tv1_learners_router,
+)
 
 ROOT = Path(__file__).parent
 CATALOG = json.loads((ROOT / "puzzles.json").read_text(encoding="utf-8"))
@@ -49,6 +56,16 @@ def _ensure_demo_rows(db) -> None:
            VALUES (?, ?, 'practice', 'active', ?, NULL)""",
         (DEMO, DEMO, now),
     )
+    device_token_hash = hash_token(get_device_token())
+    existing_device = db.execute(
+        "SELECT id FROM devices WHERE token_hash = ?",
+        (device_token_hash,),
+    ).fetchone()
+    if existing_device is None:
+        db.execute(
+            "INSERT INTO devices (id, token_hash, created_at) VALUES (?, ?, ?)",
+            (str(uuid4()), device_token_hash, now),
+        )
 
 
 @asynccontextmanager
@@ -60,8 +77,35 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="ChessMentor Training", lifespan=lifespan)
+app = FastAPI(title="ChessMentor API", version="1.0.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+        "http://127.0.0.1:4173",
+        "http://localhost:4173",
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Authorization",
+        "X-Device-Token",
+        "X-Profile-Token",
+        "X-Admin-Token",
+        "Content-Type",
+        "Idempotency-Key",
+    ],
+)
 register_error_handlers(app)
+
+
+@app.exception_handler(Tv1ApiError)
+async def _handle_tv1_api_error(_request: Request, exc: Tv1ApiError):
+    return tv1_error_response(exc)
+
+
+app.include_router(tv1_learners_router)
 app.include_router(sessions_router)
 app.include_router(attempts_router)
 app.include_router(ml_router)

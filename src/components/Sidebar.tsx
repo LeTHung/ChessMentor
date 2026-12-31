@@ -30,6 +30,9 @@ const NAV_ICONS: Record<string, ReactNode> = {
   openings: (
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 6 C9 4 5 4 3.5 4.5 V18 C5 17.5 9 17.5 12 19 C15 17.5 19 17.5 20.5 18 V4.5 C19 4 15 4 12 6 Z" /><line x1="12" y1="6" x2="12" y2="19" /></svg>
   ),
+  admin: (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" /><path d="M9 12l2 2 4-4" /></svg>
+  ),
 };
 
 export function Sidebar({ open, onClose, onOpenSettings }: { open: boolean; onClose: () => void; onOpenSettings: () => void }) {
