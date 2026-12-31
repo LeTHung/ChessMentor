@@ -1,0 +1,195 @@
+/* ChessMentor TV3 Admin ML screen styles — reuses Chessany light/dark theme tokens */
+.cm-admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.cm-admin-card {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--neu-out);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cm-admin-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cm-admin-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cm-admin-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.cm-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.cm-admin-stat {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.cm-admin-stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+
+.cm-admin-stat-val {
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.cm-admin-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.cm-admin-badge.ok {
+  background: rgba(79, 189, 96, 0.14);
+  border-color: rgba(79, 189, 96, 0.45);
+  color: var(--accent-light);
+}
+
+.cm-admin-badge.warn {
+  background: rgba(235, 168, 52, 0.15);
+  border-color: rgba(235, 168, 52, 0.45);
+  color: var(--text);
+}
+
+.cm-admin-badge.err {
+  background: rgba(224, 82, 82, 0.15);
+  border-color: rgba(224, 82, 82, 0.45);
+  color: var(--text);
+}
+
+.cm-admin-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.cm-admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+  flex: 1;
+}
+
+.cm-admin-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.cm-admin-field input,
+.cm-admin-field select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.cm-admin-btn {
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cm-admin-btn.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.cm-admin-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cm-admin-table-wrap {
+  overflow-x: auto;
+}
+
+.cm-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.cm-admin-table th,
+.cm-admin-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.cm-admin-table th {
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.cm-admin-alert {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.cm-admin-alert.err {
+  border-color: rgba(224, 82, 82, 0.5);
+  background: rgba(224, 82, 82, 0.12);
+}
+
+.cm-admin-alert.ok {
+  border-color: rgba(79, 189, 96, 0.5);
+  background: rgba(79, 189, 96, 0.12);
+}
